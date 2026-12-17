@@ -1,128 +1,136 @@
-# Milestone Escrow Vault (v1)
+# Milestone Escrow Vault
 
-A single-vault, multi-asset Solidity smart contract where a client proposes milestone terms, a provider explicitly consents before funds are locked, payments release piece by piece upon approval or review timeout, and disagreements resolve through a neutral arbiter with bounded deadlines so no participant's silence can lock funds.
+A non-custodial, milestone-based escrow smart contract built with Solidity and Foundry, supporting both native ETH and standard ERC-20 tokens (e.g., USDC). Designed around a strict pull-over-push payment model, race-free timeout boundaries, and work-aware dispute fallbacks.
 
-## Architecture & Specifications
+**Deployed & Verified on Base Sepolia:** [`0x401eff4ccaa06618c159004fb12daad9e4aed1c5`](https://base-sepolia.blockscout.com/address/0x401eff4ccaa06618c159004fb12daad9e4aed1c5)
 
-| Dimension | Specification |
-| --- | --- |
-| **Compiler & EVM** | Solidity `0.8.39` (`evm_version = "cancun"`) |
-| **Dependencies** | OpenZeppelin Contracts `@v5.7.0` (`ReentrancyGuardTransient`, `SafeERC20`, `SafeCast`) |
-| **Assets** | Native ETH (`address(0)`) and standard ERC-20 tokens (verified with exact deposit balance-diff checks) |
-| **Role Model** | Three distinct, non-zero roles per escrow: `client`, `provider`, `arbiter` |
-| **Milestone Cap** | `MAX_MILESTONES = 20` via `MilestoneInput[]` structs |
-| **Window Bounds** | `deliveryWindow`: 1d–180d · `reviewWindow`: 1d–30d · `arbitrationWindow`: 3d–30d |
-| **Target Network** | Base Sepolia (source verification via Blockscout) |
+---
 
-## State Machine
+## Key Features
+
+- **Multi-Asset Support:** Handles native ETH (`address(0)`) and standard ERC-20 tokens (6- and 18-decimal), explicitly rejecting fee-on-transfer tokens via balance-delta checks.
+- **Pull-Over-Push Accounting:** Approved payouts, refunds, and dispute splits credit internal `claimableBalances` rather than pushing transfers, isolating reentrancy and reverting-receiver DoS vectors.
+- **Strict Role Separation:** Enforces three distinct, non-zero addresses per escrow (`client`, `provider`, `arbiter`).
+- **Race-Free Timeout Guarantees:** Exact boundary checks (`<` vs. `>=`) ensure delivery deadlines, client review windows, and arbitration windows never overlap ambiguously.
+- **Work-Aware Stale Dispute Fallback:** If an arbiter becomes unresponsive past `arbitrationWindow`, funds can be settled permissionlessly without permanent lockup.
+- **Zero-Dust Arbitration Splits:** Dispute resolution splits account for every wei (`providerShare + clientShare == milestone.amount`).
+
+---
+
+## Live Deployment & On-Chain Proof (Base Sepolia)
+
+| Parameter | Value |
+| :--- | :--- |
+| **Network** | Base Sepolia (Chain ID `84532`) |
+| **Contract Address** | [`0x401eff4ccaa06618c159004fb12daad9e4aed1c5`](https://base-sepolia.blockscout.com/address/0x401eff4ccaa06618c159004fb12daad9e4aed1c5) |
+| **Verification** | Verified on Blockscout |
+| **Compiler** | Solidity `0.8.39` (Foundry) |
+
+### Executed Happy-Path Lifecycle (Escrow `#0`)
+
+A full end-to-end native ETH escrow lifecycle was executed live on Base Sepolia across distinct Client and Provider wallets:
+
+| Step | Action | Role | Transaction Hash |
+| :---: | :--- | :--- | :--- |
+| 1 | `createEscrow` | Client | [`0xbfc8aa5c...58dba2a5`](https://base-sepolia.blockscout.com/tx/0xbfc8aa5c0a87c7fcc205cf6504f072eec2c476c1d6831ea9b26e56d358dba2a5) |
+| 2 | `acceptEscrow` | Provider | [`0x81118a40...457c81b5`](https://base-sepolia.blockscout.com/tx/0x81118a40c77a9f04434f34af72193f9bd29e9194e8a72d4256987c81457c81b5) |
+| 3 | `fundEscrow` | Client | [`0xf93ebd27...9a220493`](https://base-sepolia.blockscout.com/tx/0xf93ebd27a1c2d19157b714dfa1e2d739dd96139373792c7c72b877709a220493) |
+| 4 | `submitMilestone` | Provider | [`0xcb88058e...8a85aa44`](https://base-sepolia.blockscout.com/tx/0xcb88058e5cf8f032b4d99531199a8ab33d708982263d818e5f5fa00e8a85aa44) |
+| 5 | `approveMilestone` | Client | [`0x87dab77d...8ed3dbcc`](https://base-sepolia.blockscout.com/tx/0x87dab77d03a3aca8f1a59097566b6734bf8f43a527408a4c0116a4788ed3dbcc) |
+| 6 | `withdraw` | Provider | [`0x70607c99...037d56690`](https://base-sepolia.blockscout.com/tx/0x70607c99f132210a3a8930d9825e05da5f80bd61aea01493f20690b037d56690) |
+
+---
+
+## Architecture & State Machine
 
 ### Escrow Lifecycle
-```mermaid
-stateDiagram-v2
-    [*] --> Created: createEscrow() [client]
-    Created --> Accepted: acceptEscrow() [provider]
-    Created --> Cancelled: cancelEscrow() [client]
-    Accepted --> Cancelled: cancelEscrow() [client]
-    Accepted --> Funded: fundEscrow() [client]
-    Funded --> Completed: Final milestone settled
-    Funded --> Funded: Non-final milestone settled
+```text
+Created ──► Accepted ──► Funded ──► Completed (all milestones settled)
+   │            │
+   └──► Cancelled ◄──┘ (Client can cancel only before funding)
 ```
 
-### Milestone Lifecycle (when Escrow is `Funded`)
-```mermaid
-stateDiagram-v2
-    [*] --> Pending
-    Pending --> Submitted: submitMilestone() [< fundedAt + deliveryWindow]
-    Pending --> Resolved: refundExpiredMilestone() [>= fundedAt + deliveryWindow]
-    Pending --> Disputed: raiseDispute() [provider, < fundedAt + deliveryWindow]
-    Submitted --> Approved: approveMilestone() [client, any time]
-    Submitted --> TimedOut: claimTimedOutMilestone() [provider, >= statusChangedAt + reviewWindow]
-    Submitted --> Disputed: raiseDispute() [client, < statusChangedAt + reviewWindow]
-    Disputed --> Resolved: resolveDispute() [arbiter, < statusChangedAt + arbitrationWindow]
-    Disputed --> Resolved: claimStaleDispute() [client/provider, >= statusChangedAt + arbitrationWindow]
+### Milestone Lifecycle (within a `Funded` Escrow)
+```text
+Pending ──(submitMilestone)──► Submitted ──(approveMilestone / claimTimedOutMilestone)──► Settled
+   │                               │
+   ├──(refundExpiredMilestone)─────┼──► Settled (refunded to Client)
+   │                               │
+   └──────(raiseDispute)───────────┴──► Disputed ──(resolveDispute / claimStaleDispute)──► Settled
 ```
 
-## Storage Layout
+---
 
-- **`Escrow` (5 slots / 160 bytes)**:
-  - Slot 0: `address client` (20B) + `uint64 reviewWindow` (8B) + `EscrowStatus status` (1B) + `uint8 milestoneCount` (1B) + `uint8 settledCount` (1B) = 31B
-  - Slot 1: `address provider` (20B) + `uint64 arbitrationWindow` (8B) = 28B
-  - Slot 2: `address arbiter` (20B)
-  - Slot 3: `address token` (20B) + `uint64 fundedAt` (8B) = 28B
-  - Slot 4: `uint128 totalAmount` (16B) + `uint128 remainingBalance` (16B) = 32B
-- **`Milestone` (3 slots / 96 bytes)**:
-  - Slot 0: `uint128 amount` (16B) + `MilestoneStatus status` (1B) + `uint64 statusChangedAt` (8B) = 25B
-  - Slot 1: `uint64 deliveryWindow` (8B)
-  - Slot 2: `bytes32 deliverableHash` (32B)
+## Testing, Invariant Fuzzing & Coverage
 
-## Threat Model & Security Guarantees
+The test suite combines deterministic unit tests, property-based fuzz tests (256 runs each), and stateful invariant fuzzing with a dedicated `Handler` contract (including unsolicited ETH/token donations).
 
-1. **Reentrancy (`ReentrancyGuardTransient` + CEI)**: `fundEscrow` and `withdraw` use EIP-1153 transient storage guards (`TLOAD`/`TSTORE`) and mutate all state (`claimableBalances`, `totalClaimable`, `totalLocked`, `remainingBalance`) before any external call.
-2. **Pull-Over-Push Payments (DoS Isolation)**: No milestone settlement pushes funds directly. Credits accumulate in `claimableBalances[account][token]`, so a reverting receiver contract cannot block counterparties from withdrawing their funds.
-3. **Fee-on-Transfer & Non-Contract Token Defense**: `createEscrow` validates `token == address(0) || token.code.length > 0`, and `fundEscrow` enforces `balanceAfter - balanceBefore == totalAmount` via `SafeERC20`.
-4. **Race-Free Liveness Clocks**: Strict `<` vs `>=` deadline inequalities ensure `raiseDispute` cannot front-run an expired delivery refund or expired review timeout, and `resolveDispute` cannot race `claimStaleDispute`.
-5. **Work-Aware Stale Dispute Fallback & Zero-Dust Splits**: If an arbiter stalls past `arbitrationWindow`, `claimStaleDispute` awards 0% to the provider if `deliverableHash == bytes32(0)`, or a 50/50 split (`providerAmount = amount / 2`, `clientAmount = amount - providerAmount`) if work was submitted.
-6. **Solvency Under Forced Asset Transfers**: The vault omits `receive()`/`fallback()` to reject accidental ETH transfers, while invariants guarantee `vaultBalance(token) >= totalLocked[token] + totalClaimable[token]` even under forced ETH (`SELFDESTRUCT`/coinbase) or direct ERC-20 transfers.
-
-## Verification & Metrics
-
-### Test Suite & Invariants
-- **Unit & Stateless Fuzz (`test/unit/MilestoneEscrowVault.t.sol`)**: 21/21 tests passing (256 fuzz runs per fuzz test).
-- **Stateful Invariants (`test/invariant/SolvencyInvariant.t.sol`)**: `fail_on_revert = true`, 256 runs, 16,384 calls, 0 reverts:
-  - `invariant_ExactLockedSum`
-  - `invariant_ExactClaimableSum`
-  - `invariant_VaultSolvency`
-  - `invariant_TerminalStateConsistency`
+- **Unit & Fuzz Tests:** 21 / 21 passing (`0` failed)
+- **Stateful Invariant Tests:** 4 / 4 invariants passing across **256 runs / 16,384 calls** (`0` reverts):
+  - `invariant_VaultSolvency`: Contract balance is always `>= totalLocked + totalClaimable` (resilient to direct donations).
+  - `invariant_ExactLockedSum`: `totalLocked` matches the exact sum of all unsettled milestone amounts.
+  - `invariant_ExactClaimableSum`: `totalClaimable` matches the exact sum of all user `claimableBalances`.
+  - `invariant_TerminalStateConsistency`: Escrows transition to `Completed` if and only if all milestones are settled.
 
 ### Coverage (`src/MilestoneEscrowVault.sol`)
-- **Lines**: 100.00% (189/189)
-- **Statements**: 99.61% (256/257)
-- **Branches**: 98.00% (49/50)
-- **Functions**: 100.00% (21/21)
 
-### Gas Snapshot (`MilestoneEscrowVault`, Runtime Size: 10,710 B)
-| Function | Min | Avg | Median | Max |
-| --- | ---: | ---: | ---: | ---: |
-| `createEscrow` | 23,776 | 207,892 | 192,656 | 1,133,630 |
-| `acceptEscrow` | 26,024 | 32,713 | 32,728 | 32,740 |
-| `cancelEscrow` | 26,031 | 28,020 | 26,319 | 30,743 |
-| `fundEscrow` | 26,621 | 82,153 | 82,127 | 110,748 |
-| `submitMilestone` | 31,056 | 62,997 | 63,092 | 63,092 |
-| `approveMilestone` | 29,008 | 80,997 | 97,368 | 98,757 |
-| `claimTimedOutMilestone` | 31,343 | 65,244 | 65,244 | 99,146 |
-| `refundExpiredMilestone` | 33,353 | 74,165 | 82,073 | 99,161 |
-| `raiseDispute` | 28,841 | 35,846 | 34,509 | 40,473 |
-| `resolveDispute` | 29,033 | 120,363 | 124,338 | 124,422 |
-| `claimStaleDispute` | 28,847 | 112,634 | 124,325 | 124,325 |
-| `withdraw` | 41,338 | 41,438 | 41,338 | 67,485 |
+| Metric | Coverage | Ratio |
+| :--- | :---: | :---: |
+| **Lines** | **99.47%** | `188 / 189` |
+| **Statements** | **98.44%** | `253 / 257` |
+| **Branches** | **94.00%** | `47 / 50` |
+| **Functions** | **100.00%** | `21 / 21` |
 
-### Static Analysis (Slither)
-`slither . --config-file slither.config.json --fail-medium` exits with `0` (0 High, 0 Medium, 0 Low findings; only informational `timestamp` and `low-level-calls` notices).
+---
 
-## Usage
+## Gas Benchmarks & Contract Size
 
-### Local Build & Test
+Measured with `forge test --gas-report` and `forge build --sizes`:
+
+- **Deployment Cost:** `2,369,302` gas
+- **Runtime Bytecode Size:** `10,710` bytes (`13,866` bytes margin under the 24,576-byte EIP-170 limit)
+- **Initcode Size:** `10,738` bytes (`38,414` bytes margin)
+
+| Function | Min Gas | Avg Gas | Median Gas | Max Gas |
+| :--- | :---: | :---: | :---: | :---: |
+| `createEscrow` | 23,776 | 250,519 | 240,957 | 1,133,630 |
+| `acceptEscrow` | 26,024 | 32,724 | 32,728 | 32,740 |
+| `cancelEscrow` | 26,031 | 30,693 | 30,703 | 30,743 |
+| `fundEscrow` | 26,621 | 80,857 | 82,127 | 110,748 |
+| `submitMilestone` | 31,056 | 62,969 | 63,092 | 63,116 |
+| `approveMilestone` | 29,008 | 80,791 | 80,292 | 98,769 |
+| `claimTimedOutMilestone` | 31,343 | 78,667 | 80,669 | 99,158 |
+| `refundExpiredMilestone` | 33,353 | 74,727 | 64,985 | 99,185 |
+| `raiseDispute` | 28,841 | 37,312 | 34,533 | 40,485 |
+| `resolveDispute` | 29,033 | 106,572 | 122,949 | 124,422 |
+| `claimStaleDispute` | 28,847 | 105,403 | 101,701 | 124,474 |
+| `withdraw` | 41,338 | 50,768 | 41,338 | 67,485 |
+
+*(Full per-test benchmark stored in `.gas-snapshot`.)*
+
+---
+
+## Threat Model & Known Tradeoffs
+
+- **Reentrancy & Receiver DoS:** Mitigated via Checks-Effects-Interactions, `ReentrancyGuard`, and pull-over-push `withdraw()`. A reverting receiver rolls back cleanly without blocking other participants.
+- **Silence-Only Liveness:** Timeout claims (`claimTimedOutMilestone`, `refundExpiredMilestone`, `claimStaleDispute`) protect against unresponsive parties, not active collusion between an arbiter and a party.
+- **ERC-20 Token Assumptions:** Standard ERC-20 tokens are supported; fee-on-transfer tokens are rejected at funding time. External token-level restrictions (e.g., USDC address blacklisting) or lost private keys cannot be overridden by the vault.
+- **Stale Dispute Fallback:** If an arbiter fails to act before `arbitrationWindow` expires, `claimStaleDispute` applies a deterministic work-aware fallback split rather than leaving funds permanently locked.
+
+---
+
+## Local Development
+
 ```bash
-forge fmt --check
+# Build & check contract sizes
 forge build --sizes
-forge test -vv
-forge coverage --report summary
-slither . --config-file slither.config.json --fail-medium
-```
 
-### Deploy & Verify on Base Sepolia
-1. Import encrypted deployer keystore:
-   ```bash
-   cast wallet import deployer --interactive
-   ```
-2. Deploy and verify on Blockscout:
-   ```bash
-   forge script script/Deploy.s.sol:Deploy \
-     --rpc-url base_sepolia \
-     --account deployer \
-     --broadcast \
-     --verify \
-     --verifier blockscout \
-     --verifier-url https://base-sepolia.blockscout.com/api/
-   ```
-- **Base Sepolia Deployment**: _Pending broadcast (run step 2 above to deploy and populate Blockscout link)._
+# Run unit, fuzz, and invariant tests
+forge test
+
+# Print gas report
+forge test --gas-report
+
+# Check formatting
+forge fmt --check
+```
