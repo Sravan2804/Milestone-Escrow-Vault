@@ -72,6 +72,8 @@ The test suite combines deterministic unit tests, property-based fuzz tests (256
   - `invariant_ExactClaimableSum`: `totalClaimable` matches the exact sum of all user `claimableBalances`.
   - `invariant_TerminalStateConsistency`: Escrows transition to `Completed` if and only if all milestones are settled.
 
+- **Static Analysis (Slither):** `0` High, `0` Medium findings across 102 detectors (only expected `timestamp` and `low-level-calls` notices).
+
 ### Coverage (`src/MilestoneEscrowVault.sol`)
 
 | Metric | Coverage | Ratio |
