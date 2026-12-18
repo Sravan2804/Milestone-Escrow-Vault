@@ -18,13 +18,7 @@
       (function () {
         try {
           var saved = localStorage.getItem('mev-theme');
-          var prefersDark =
-            window.matchMedia &&
-            window.matchMedia('(prefers-color-scheme: dark)').matches;
           var theme = saved === 'dark' || saved === 'light' ? saved : 'light';
-          if (saved === null && prefersDark) {
-            theme = 'light';
-          }
           document.documentElement.setAttribute('data-theme', theme);
           if (theme === 'dark') {
             document.documentElement.classList.add('dark');
