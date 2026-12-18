@@ -39,6 +39,7 @@ describe('localLabels safe localStorage adapter', () => {
       throw new Error('QuotaExceededError');
     });
     expect(() => saveEscrowLabel(1n, { title: 'Test' })).not.toThrow();
+    expect(spy).toHaveBeenCalled();
     spy.mockRestore();
   });
 });
