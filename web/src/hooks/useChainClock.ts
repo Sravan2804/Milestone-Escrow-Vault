@@ -9,6 +9,7 @@ import { VAULT_CONFIG } from '../contracts/config';
 export function useChainClock() {
   const publicClient = usePublicClient({ chainId: VAULT_CONFIG.chainId });
   const offsetSecondsRef = useRef<number>(0);
+  const requestGenRef = useRef<number>(0);
   const [chainNow, setChainNow] = useState<bigint>(() =>
     BigInt(Math.floor(Date.now() / 1000)),
   );
@@ -18,8 +19,10 @@ export function useChainClock() {
 
   const resync = useCallback(async () => {
     if (!publicClient) return;
+    const gen = ++requestGenRef.current;
     try {
       const block = await publicClient.getBlock({ blockTag: 'latest' });
+      if (gen !== requestGenRef.current) return;
       const localSec = Math.floor(Date.now() / 1000);
       const blockSec = Number(block.timestamp);
       offsetSecondsRef.current = blockSec - localSec;
@@ -28,6 +31,7 @@ export function useChainClock() {
       setIsSynced(true);
       setSyncError(false);
     } catch {
+      if (gen !== requestGenRef.current) return;
       setSyncError(true);
     }
   }, [publicClient]);
@@ -37,7 +41,10 @@ export function useChainClock() {
     const resyncInterval = window.setInterval(() => {
       void resync();
     }, 30_000);
-    return () => window.clearInterval(resyncInterval);
+    return () => {
+      requestGenRef.current += 1;
+      window.clearInterval(resyncInterval);
+    };
   }, [resync]);
 
   useEffect(() => {
