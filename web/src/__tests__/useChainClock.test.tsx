@@ -89,4 +89,35 @@ describe('useChainClock request generation guard', () => {
     expect(result.current.syncError).toBe(false);
     expect(result.current.confirmedBlockTimestamp).toBe(3000n);
   });
+
+  it('allows a slow successful read spanning the 30s polling interval to advance confirmedBlockTimestamp', async () => {
+    vi.useFakeTimers();
+    try {
+      const slowFirst = deferred<{ timestamp: bigint }>();
+      const pendingSecond = deferred<{ timestamp: bigint }>();
+
+      getBlockMock
+        .mockReturnValueOnce(slowFirst.promise)
+        .mockReturnValueOnce(pendingSecond.promise);
+
+      const { result } = renderHook(() => useChainClock());
+
+      // Advance past the 30s poll interval while the first read is still in flight.
+      await act(async () => {
+        vi.advanceTimersByTime(30_000);
+      });
+      expect(getBlockMock).toHaveBeenCalledTimes(2);
+
+      // Slow first read succeeds with a newer block while poll #2 is still pending.
+      await act(async () => {
+        slowFirst.resolve({ timestamp: 2500n });
+        await slowFirst.promise;
+      });
+      expect(result.current.confirmedBlockTimestamp).toBe(2500n);
+      expect(result.current.isSynced).toBe(true);
+      expect(result.current.syncError).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

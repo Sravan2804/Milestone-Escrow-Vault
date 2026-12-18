@@ -37,8 +37,8 @@ const FAQ_ITEMS = [
     a: 'No. Because this application has zero backend or database, optional titles and notes are stored strictly in your own browser (localStorage) and clearly marked "Saved on this device only." The smart contract only stores addresses, amounts, time windows, statuses, and deliverable hashes.',
   },
   {
-    q: 'Why are fee-on-transfer tokens rejected (and what about rebasing tokens)?',
-    a: 'When funding an ERC-20 escrow, the contract measures the exact token balance increase before and after transferFrom. If the vault receives a different amount than expected (for example with a fee-on-transfer token), funding reverts to preserve vault solvency. Rebasing tokens are not automatically rejected if the initial transfer delivers the exact amount, so you should still only use standard ERC-20 tokens whose balances do not change after deposit.',
+    q: 'How does the vault handle fee-on-transfer and rebasing ERC-20 tokens?',
+    a: 'When funding an ERC-20 escrow, the contract measures the vault’s own token balance increase before and after transferFrom and reverts if received != amount. Tokens that reduce the amount arriving at the vault fail this check. However, a token that charges the sender an extra fee while still crediting the vault the exact requested amount can pass funding, and rebasing tokens may not be detected if the initial transfer delivers the exact amount. Use standard ERC-20 tokens whose balances do not change after deposit.',
   },
   {
     q: 'What are the exact window limits on-chain?',

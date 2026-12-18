@@ -33,7 +33,7 @@ describe('decodeVaultError', () => {
       shortMessage: 'Execution reverted.',
     });
     expect(decoded.isUserRejected).toBe(false);
-    expect(decoded.message).toMatch(/fee-on-transfer/i);
+    expect(decoded.message).toMatch(/vault balance did not increase/i);
   });
 
   it('handles unknown errors gracefully', () => {

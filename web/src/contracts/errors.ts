@@ -83,7 +83,7 @@ export const KNOWN_CONTRACT_ERRORS: Record<string, DecodedErrorInfo> = {
   FeeOnTransferNotSupported: {
     title: 'Token transfer amount mismatch',
     message:
-      'The vault did not receive the exact requested amount. Fee-on-transfer tokens are rejected at funding time to preserve vault solvency.',
+      'The vault balance did not increase by the exact requested amount. Tokens whose transfer delivers a different amount to the vault fail this check to preserve vault solvency.',
   },
   EmptyDeliverableHash: {
     title: 'Empty deliverable hash',
