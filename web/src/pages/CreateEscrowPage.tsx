@@ -63,8 +63,11 @@ function parseDaysToSeconds(daysStr: string): bigint {
   const trimmed = daysStr.trim();
   if (!/^\d+(\.\d+)?$/.test(trimmed)) return 0n;
   const num = Number(trimmed);
-  if (!Number.isFinite(num) || num <= 0) return 0n;
-  return BigInt(Math.round(num * 86400));
+  const seconds = num * 86400;
+  if (!Number.isFinite(num) || !Number.isFinite(seconds) || num <= 0 || seconds <= 0) {
+    return 0n;
+  }
+  return BigInt(Math.round(seconds));
 }
 
 function makeRow(uid: string): MilestoneRow {

@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import type { Address } from 'viem';
 import { useAccount, useChainId, useDisconnect, useSwitchChain } from 'wagmi';
 import { VAULT_CONFIG } from '../../contracts/config';
@@ -51,9 +51,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const claimable = useClaimableBalances(address, knownTokenAddresses);
 
-  const switchToBaseSepolia = () => {
+  const switchToBaseSepolia = useCallback(() => {
     switchChain({ chainId: VAULT_CONFIG.chainId });
-  };
+  }, [switchChain]);
 
   const contextValue = useMemo<AppShellContextValue>(
     () => ({
@@ -65,7 +65,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       nonZeroClaimable: claimable.nonZeroItems,
       hasAnyClaimable: claimable.hasAnyClaimable,
     }),
-    [claimable.hasAnyClaimable, claimable.items, claimable.nonZeroItems, isWrongChain],
+    [
+      claimable.hasAnyClaimable,
+      claimable.items,
+      claimable.nonZeroItems,
+      isWrongChain,
+      switchToBaseSepolia,
+    ],
   );
 
   return (

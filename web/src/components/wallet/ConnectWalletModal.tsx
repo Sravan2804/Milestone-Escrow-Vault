@@ -26,6 +26,7 @@ export function ConnectWalletModal({
   const hasInjected =
     typeof window !== 'undefined' &&
     Boolean((window as unknown as { ethereum?: unknown }).ethereum);
+  const hasAnyConnector = hasInjected || connectors.length > 1;
 
   return (
     <div
@@ -72,11 +73,13 @@ export function ConnectWalletModal({
         </div>
 
         <div className="mt-5 space-y-2.5">
-          {connectors.map((connector) => (
+          {connectors.map((connector) => {
+            const disabled = isPending || (!hasInjected && connector.id === 'injected');
+            return (
             <button
               key={connector.uid}
               type="button"
-              disabled={isPending || !hasInjected}
+              disabled={disabled}
               onClick={() => {
                 connect(
                   { connector },
@@ -101,10 +104,11 @@ export function ConnectWalletModal({
                 {isPending ? 'Opening…' : 'Connect'}
               </span>
             </button>
-          ))}
+            );
+          })}
         </div>
 
-        {!hasInjected ? (
+        {!hasAnyConnector ? (
           <div
             className="mt-4 rounded-lg border p-3 text-xs leading-relaxed"
             style={{

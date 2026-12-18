@@ -26,12 +26,17 @@ export function SubmitDeliverableModal({
 
   useEffect(() => {
     if (!open) return;
+    setMode('text');
+    setTextInput('');
+    setRawInput('');
+    setSaveLocally(true);
+    setCopied(false);
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !busy) onClose();
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [open, busy, onClose]);
+  }, [open, milestoneNumber, busy, onClose]);
 
   if (!open) return null;
 

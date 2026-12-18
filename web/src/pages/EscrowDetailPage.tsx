@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   AlertCircle,
@@ -30,6 +30,7 @@ import { erc20Abi } from '../contracts/erc20Abi';
 import { milestoneEscrowVaultAbi } from '../contracts/milestoneEscrowVaultAbi';
 import {
   EscrowStatus,
+  MilestoneStatus,
   type MilestoneRecord,
 } from '../contracts/types';
 import { useChainClock } from '../hooks/useChainClock';
@@ -66,35 +67,6 @@ export function EscrowDetailPage() {
     }
   }, [rawId]);
 
-  const { address } = useAccount();
-  const { isWrongChain, switchToBaseSepolia, openWithdraw } = useAppShell();
-  const { chainNow, isSynced, resync } = useChainClock();
-  const { data, isLoading, isError, refetch, isFetching } = useEscrowDetail(parsedId);
-  const { executeWrite, isPending } = useVaultWrite();
-
-  const tokenMetaQuery = useTokenMetadata(
-    data?.escrow.token,
-    address,
-  );
-
-  const [localLabel, setLocalLabel] = useState(() =>
-    parsedId !== null ? loadEscrowLabel(parsedId) : null,
-  );
-  const [editingTitle, setEditingTitle] = useState(false);
-  const [draftTitle, setDraftTitle] = useState('');
-  const [labelVersion, setLabelVersion] = useState(0);
-
-  const [submitModalMs, setSubmitModalMs] = useState<MilestoneRecord | null>(null);
-  const [resolveModalMs, setResolveModalMs] = useState<MilestoneRecord | null>(null);
-  const [cancelOpen, setCancelOpen] = useState(false);
-  const [disputeModalMs, setDisputeModalMs] = useState<MilestoneRecord | null>(null);
-  const [staleModalMs, setStaleModalMs] = useState<MilestoneRecord | null>(null);
-
-  const handleDeadlineReached = useCallback(() => {
-    void resync();
-    void refetch();
-  }, [resync, refetch]);
-
   if (parsedId === null) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6">
@@ -116,6 +88,47 @@ export function EscrowDetailPage() {
       </div>
     );
   }
+
+  return <EscrowDetailWorkspace key={parsedId.toString()} parsedId={parsedId} />;
+}
+
+function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
+
+  const { address } = useAccount();
+  const { isWrongChain, switchToBaseSepolia, openWithdraw } = useAppShell();
+  const { chainNow, isSynced, resync } = useChainClock();
+  const { data, isLoading, isError, refetch, isFetching } = useEscrowDetail(parsedId);
+  const { executeWrite, isPending } = useVaultWrite();
+
+  const tokenMetaQuery = useTokenMetadata(
+    data?.escrow.token,
+    address,
+  );
+
+  const [localLabel, setLocalLabel] = useState(() => loadEscrowLabel(parsedId));
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [draftTitle, setDraftTitle] = useState('');
+  const [labelVersion, setLabelVersion] = useState(0);
+
+  const [submitModalMs, setSubmitModalMs] = useState<MilestoneRecord | null>(null);
+  const [resolveModalMs, setResolveModalMs] = useState<MilestoneRecord | null>(null);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [disputeModalMs, setDisputeModalMs] = useState<MilestoneRecord | null>(null);
+  const [staleModalMs, setStaleModalMs] = useState<MilestoneRecord | null>(null);
+
+  // Close open action modals if user switches wallet accounts mid-flow.
+  useEffect(() => {
+    setSubmitModalMs(null);
+    setResolveModalMs(null);
+    setCancelOpen(false);
+    setDisputeModalMs(null);
+    setStaleModalMs(null);
+  }, [address]);
+
+  const handleDeadlineReached = useCallback(() => {
+    void resync();
+    void refetch();
+  }, [resync, refetch]);
 
   if (isLoading) {
     return (
@@ -182,10 +195,17 @@ export function EscrowDetailPage() {
       ? Math.round(Number((escrow.remainingBalance * 100n) / escrow.totalAmount))
       : 0;
 
+  const isCheckingAllowance =
+    !tokenMeta.isNative &&
+    escrow.status === EscrowStatus.Accepted &&
+    role === 'client' &&
+    tokenMetaQuery.isLoading;
+
   const needsErc20Approval =
     !tokenMeta.isNative &&
     escrow.status === EscrowStatus.Accepted &&
     role === 'client' &&
+    !tokenMetaQuery.isLoading &&
     (tokenMetaQuery.allowance ?? 0n) < escrow.totalAmount;
 
   const insufficientBalance =
@@ -239,7 +259,7 @@ export function EscrowDetailPage() {
 
   const handleApproveToken = async () => {
     if (!ensureChain()) return;
-    const res = await executeWrite({
+    await executeWrite({
       actionLabel: `Approve ${totalFormatted} ${tokenMeta.symbol}`,
       successTitle: 'Token allowance approved',
       successMessage: 'Step 1 complete. Now click Fund Escrow to lock the funds.',
@@ -252,7 +272,6 @@ export function EscrowDetailPage() {
           chainId: VAULT_CONFIG.chainId,
         }),
     });
-    if (res) tokenMetaQuery.refetch();
   };
 
   const handleFund = async () => {
@@ -495,6 +514,13 @@ export function EscrowDetailPage() {
                 <button type="submit" className="btn-primary h-8 rounded-md px-3 text-xs font-semibold">
                   Save
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingTitle(false)}
+                  className="btn-secondary h-8 rounded-md px-2.5 text-xs font-medium"
+                >
+                  Cancel
+                </button>
               </form>
             ) : null}
           </div>
@@ -637,7 +663,16 @@ export function EscrowDetailPage() {
               </div>
 
               <div className="flex flex-wrap gap-2.5">
-                {needsErc20Approval ? (
+                {isCheckingAllowance ? (
+                  <button
+                    type="button"
+                    disabled
+                    className="btn-primary inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold"
+                  >
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Checking allowance…
+                  </button>
+                ) : needsErc20Approval ? (
                   <button
                     type="button"
                     disabled={isPending || insufficientBalance}
@@ -645,7 +680,9 @@ export function EscrowDetailPage() {
                     className="btn-primary inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold"
                   >
                     {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                    Step 1: Approve {tokenMeta.symbol}
+                    {isWrongChain
+                      ? 'Switch to Base Sepolia'
+                      : `Step 1: Approve ${tokenMeta.symbol}`}
                   </button>
                 ) : (
                   <button
@@ -798,7 +835,7 @@ export function EscrowDetailPage() {
         <div className="space-y-3" key={labelVersion}>
           {milestones.map((ms) => (
             <MilestoneCard
-              key={ms.id}
+              key={`${escrow.id.toString()}-${ms.id}`}
               escrow={escrow}
               milestone={ms}
               tokenMeta={tokenMeta}
@@ -852,7 +889,7 @@ export function EscrowDetailPage() {
         open={disputeModalMs !== null}
         title={`Raise dispute on Milestone #${(disputeModalMs?.id ?? 0) + 1}?`}
         description={`This freezes the milestone and starts the ${formatDuration(escrow.arbitrationWindow)} arbitration window for arbiter ${escrow.arbiter}. If the arbiter does not respond in time, stale-dispute fallback unlocks automatically (${
-          role === 'provider' && disputeModalMs?.status === 0
+          role === 'provider' && disputeModalMs?.status === MilestoneStatus.Pending
             ? '100% refund to Client since no deliverable was submitted yet'
             : '50% / 50% split if a deliverable hash was submitted, else 100% to Client'
         }).`}
@@ -887,6 +924,9 @@ export function EscrowDetailPage() {
               <span className="mt-0.5 block font-mono font-semibold tabular-nums" style={{ color: 'var(--text-primary)' }}>
                 {formatTokenAmount(staleConfirmPreview.providerAmount, tokenMeta.decimals, 6)} {tokenMeta.symbol}
               </span>
+              <span className="mt-0.5 block font-mono text-[10px] tabular-nums" style={{ color: 'var(--text-muted)' }}>
+                {staleConfirmPreview.providerAmount.toString()} {tokenMeta.decimals === 18 ? 'wei' : 'units'}
+              </span>
             </div>
             <div>
               <span className="block" style={{ color: 'var(--text-secondary)' }}>
@@ -894,6 +934,9 @@ export function EscrowDetailPage() {
               </span>
               <span className="mt-0.5 block font-mono font-semibold tabular-nums" style={{ color: 'var(--text-primary)' }}>
                 {formatTokenAmount(staleConfirmPreview.clientAmount, tokenMeta.decimals, 6)} {tokenMeta.symbol}
+              </span>
+              <span className="mt-0.5 block font-mono text-[10px] tabular-nums" style={{ color: 'var(--text-muted)' }}>
+                {staleConfirmPreview.clientAmount.toString()} {tokenMeta.decimals === 18 ? 'wei' : 'units'}
               </span>
             </div>
           </div>

@@ -27,9 +27,18 @@ function readStore(): LabelStore {
     if (!raw) return emptyStore();
     const parsed = JSON.parse(raw) as Partial<LabelStore>;
     return {
-      escrows: parsed && typeof parsed.escrows === 'object' && parsed.escrows ? parsed.escrows : {},
+      escrows:
+        parsed &&
+        typeof parsed.escrows === 'object' &&
+        parsed.escrows !== null &&
+        !Array.isArray(parsed.escrows)
+          ? parsed.escrows
+          : {},
       milestones:
-        parsed && typeof parsed.milestones === 'object' && parsed.milestones
+        parsed &&
+        typeof parsed.milestones === 'object' &&
+        parsed.milestones !== null &&
+        !Array.isArray(parsed.milestones)
           ? parsed.milestones
           : {},
     };

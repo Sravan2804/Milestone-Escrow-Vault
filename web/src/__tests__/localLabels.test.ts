@@ -34,6 +34,15 @@ describe('localLabels safe localStorage adapter', () => {
     expect(loadMilestoneLabel(0n, 0)).toBeNull();
   });
 
+  it('returns null safely when localStorage contains JSON arrays instead of objects', () => {
+    window.localStorage.setItem(
+      'mev-local-labels-v1',
+      JSON.stringify({ escrows: [], milestones: [] }),
+    );
+    saveEscrowLabel(0n, { title: 'Clean' });
+    expect(loadEscrowLabel(0n)).toEqual({ title: 'Clean' });
+  });
+
   it('does not throw when localStorage is blocked or throws QuotaExceededError', () => {
     const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('QuotaExceededError');

@@ -64,9 +64,12 @@ export function WithdrawDrawer({
             i.token.isNative ||
             customTokens.some((c) => c.toLowerCase() === i.token.address.toLowerCase()),
         )
-      : ethItem
-        ? [ethItem]
-        : [];
+      : items.filter(
+          (i) =>
+            i.token.isNative ||
+            customTokens.some((c) => c.toLowerCase() === i.token.address.toLowerCase()),
+        );
+  const fallbackVisible = visibleItems.length > 0 ? visibleItems : ethItem ? [ethItem] : [];
 
   const handleWithdraw = async (item: ClaimableTokenItem) => {
     if (isWrongChain) {
@@ -195,7 +198,7 @@ export function WithdrawDrawer({
                   className="divide-y rounded-xl border"
                   style={{ borderColor: 'var(--border-default)' }}
                 >
-                  {visibleItems.map((item) => {
+                  {fallbackVisible.map((item) => {
                     const busy =
                       isPending &&
                       withdrawingToken?.toLowerCase() === item.token.address.toLowerCase();

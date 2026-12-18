@@ -126,4 +126,45 @@ describe('shared components', () => {
     expect(screen.getByText('0.5')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Withdraw' })).toBeEnabled();
   });
+
+  it('WithdrawDrawer keeps manually checked zero-balance custom tokens visible', () => {
+    const customAddr = '0x036CbD53842c5426634e7929541eC2318f3dCF7e' as const;
+    renderWithProviders(
+      <WithdrawDrawer
+        open
+        onClose={vi.fn()}
+        account="0x1111111111111111111111111111111111111111"
+        isWrongChain={false}
+        onSwitchChain={vi.fn()}
+        onOpenConnect={vi.fn()}
+        items={[
+          {
+            token: {
+              address: NATIVE_ETH_ADDRESS,
+              symbol: 'ETH',
+              name: 'Ether',
+              decimals: 18,
+              isNative: true,
+            },
+            amount: 0n,
+          },
+          {
+            token: {
+              address: customAddr,
+              symbol: 'USDC',
+              name: 'USD Coin',
+              decimals: 6,
+              isNative: false,
+            },
+            amount: 0n,
+          },
+        ]}
+        isLoading={false}
+        customTokens={[customAddr]}
+        onAddCustomToken={vi.fn()}
+      />,
+    );
+    expect(screen.getAllByText('USDC').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('USD Coin')).toBeInTheDocument();
+  });
 });

@@ -277,7 +277,7 @@ export function MilestoneCard({
         >
           <strong>Fallback if arbiter misses deadline:</strong>{' '}
           {stalePreview.hasDeliverable
-            ? `50% / 50% split — Provider ${formatTokenAmount(stalePreview.providerAmount, tokenMeta.decimals, 6)} ${tokenMeta.symbol}, Client ${formatTokenAmount(stalePreview.clientAmount, tokenMeta.decimals, 6)} ${tokenMeta.symbol} (odd wei goes to Client).`
+            ? `50% / 50% split — Provider ${formatTokenAmount(stalePreview.providerAmount, tokenMeta.decimals, 6)} ${tokenMeta.symbol} (${stalePreview.providerAmount.toString()} ${tokenMeta.decimals === 18 ? 'wei' : 'units'}), Client ${formatTokenAmount(stalePreview.clientAmount, tokenMeta.decimals, 6)} ${tokenMeta.symbol} (${stalePreview.clientAmount.toString()} ${tokenMeta.decimals === 18 ? 'wei' : 'units'}). Odd wei goes to Client.`
             : `100% refund to Client (${formatTokenAmount(stalePreview.clientAmount, tokenMeta.decimals, 6)} ${tokenMeta.symbol}) because no deliverable hash was submitted.`}
         </p>
       ) : null}

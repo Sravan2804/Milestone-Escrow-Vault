@@ -56,9 +56,11 @@ export function ResolveDisputeModal({
   let validSplit: { providerAmount: bigint; clientAmount: bigint } | null = sliderSplit;
   let exactError: string | null = null;
 
+const ZERO_DECIMAL_RE = /^0+(\.0+)?$/;
+
   if (inputMode === 'exact') {
     const trimmed = customProviderText.trim();
-    if (trimmed === '0' || trimmed === '0.0') {
+    if (ZERO_DECIMAL_RE.test(trimmed)) {
       validSplit = { providerAmount: 0n, clientAmount: amount };
     } else {
       const parsed = parseTokenAmount(trimmed, tokenMeta.decimals);
@@ -98,7 +100,7 @@ export function ResolveDisputeModal({
     setInputMode('exact');
     setCustomProviderText(val);
     const trimmed = val.trim();
-    if (trimmed === '0') {
+    if (ZERO_DECIMAL_RE.test(trimmed)) {
       setBps(0);
       return;
     }
@@ -108,14 +110,12 @@ export function ResolveDisputeModal({
     }
   };
 
-  const providerPct =
-    validSplit && amount > 0n
-      ? (Number((validSplit.providerAmount * 1000n) / amount) / 10).toFixed(1)
-      : '0.0';
-  const clientPct =
-    validSplit && amount > 0n
-      ? (100 - Number(providerPct)).toFixed(1)
-      : '0.0';
+  const providerTenths =
+    validSplit && amount > 0n ? (validSplit.providerAmount * 1000n) / amount : 0n;
+  const clientTenths = 1000n - providerTenths;
+  const fmtTenths = (t: bigint) => `${(t / 10n).toString()}.${(t % 10n).toString()}`;
+  const providerPct = fmtTenths(providerTenths);
+  const clientPct = fmtTenths(clientTenths);
 
   return (
     <div
@@ -249,10 +249,12 @@ export function ResolveDisputeModal({
               <span
                 className="mt-0.5 block font-mono text-sm font-semibold tabular-nums"
                 style={{ color: 'var(--text-primary)' }}
-                title={`${validSplit.providerAmount.toString()} base units`}
               >
                 {formatTokenAmount(validSplit.providerAmount, tokenMeta.decimals, 6)}{' '}
                 {tokenMeta.symbol}
+              </span>
+              <span className="mt-0.5 block font-mono text-[10px] tabular-nums" style={{ color: 'var(--text-muted)' }}>
+                {validSplit.providerAmount.toString()} {tokenMeta.decimals === 18 ? 'wei' : 'units'}
               </span>
             </div>
             <div>
@@ -262,10 +264,12 @@ export function ResolveDisputeModal({
               <span
                 className="mt-0.5 block font-mono text-sm font-semibold tabular-nums"
                 style={{ color: 'var(--text-primary)' }}
-                title={`${validSplit.clientAmount.toString()} base units`}
               >
                 {formatTokenAmount(validSplit.clientAmount, tokenMeta.decimals, 6)}{' '}
                 {tokenMeta.symbol}
+              </span>
+              <span className="mt-0.5 block font-mono text-[10px] tabular-nums" style={{ color: 'var(--text-muted)' }}>
+                {validSplit.clientAmount.toString()} {tokenMeta.decimals === 18 ? 'wei' : 'units'}
               </span>
             </div>
             <div

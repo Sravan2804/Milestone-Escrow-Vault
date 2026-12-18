@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { decodeEventLog, type Hex } from 'viem';
+import { decodeEventLog, encodeAbiParameters, type Hex } from 'viem';
 import { usePublicClient } from 'wagmi';
 import { VAULT_CONFIG } from '../contracts/config';
 import { milestoneEscrowVaultAbi } from '../contracts/milestoneEscrowVaultAbi';
@@ -22,12 +22,23 @@ export interface EscrowDetailData {
   resolvedOutcomes: Record<number, ResolvedOutcome>;
   events: EscrowEventEntry[];
   eventsUnavailable: boolean;
+  eventsLoading: boolean;
+}
+
+interface EscrowEventsData {
+  resolvedOutcomes: Record<number, ResolvedOutcome>;
+  events: EscrowEventEntry[];
+  eventsUnavailable: boolean;
 }
 
 export function useEscrowDetail(escrowId: bigint | null) {
   const publicClient = usePublicClient({ chainId: VAULT_CONFIG.chainId });
 
-  return useQuery<EscrowDetailData | null>({
+  const coreQuery = useQuery<{
+    escrow: EscrowRecord;
+    milestones: MilestoneRecord[];
+    tokenMeta: TokenMeta;
+  } | null>({
     queryKey: ['escrow-detail', escrowId?.toString() ?? 'invalid'],
     enabled: Boolean(publicClient && escrowId !== null && escrowId >= 0n),
     staleTime: 10_000,
@@ -91,34 +102,66 @@ export function useEscrowDetail(escrowId: bigint | null) {
       const metaMap = await fetchTokenMetaMap(publicClient, [escrow.token]);
       const tokenMeta = metaMap[escrow.token.toLowerCase()];
 
-      // Best-effort event log enrichment for Resolved outcome badges and activity log.
-      // Public RPCs sometimes cap log ranges, so failures degrade gracefully.
+      return { escrow, milestones, tokenMeta };
+    },
+  });
+
+  const tokenMetaForEvents = coreQuery.data?.tokenMeta;
+
+  // Non-blocking best-effort event log query so core escrow state renders immediately
+  // even when public RPCs throttle or cap getLogs block ranges.
+  const eventsQuery = useQuery<EscrowEventsData>({
+    queryKey: [
+      'escrow-events',
+      escrowId?.toString() ?? 'invalid',
+      tokenMetaForEvents?.address ?? '',
+    ],
+    enabled: Boolean(
+      publicClient && escrowId !== null && escrowId >= 0n && tokenMetaForEvents,
+    ),
+    staleTime: 30_000,
+    retry: 1,
+    queryFn: async () => {
+      if (!publicClient || escrowId === null || !tokenMetaForEvents) {
+        return { resolvedOutcomes: {}, events: [], eventsUnavailable: false };
+      }
+
       const resolvedOutcomes: Record<number, ResolvedOutcome> = {};
       const events: EscrowEventEntry[] = [];
-      let eventsUnavailable = false;
+      const escrowTopic = encodeAbiParameters([{ type: 'uint256' }], [escrowId]);
 
       try {
         const latestBlock = await publicClient.getBlockNumber();
-        const logs = await publicClient.getLogs({
-          address: VAULT_CONFIG.contractAddress,
-          fromBlock: VAULT_CONFIG.deployBlock,
-          toBlock: latestBlock,
+        // Topic-filter on indexed escrowId (topic1 across all escrow events)
+        const logs = await publicClient.request({
+          method: 'eth_getLogs',
+          params: [
+            {
+              address: VAULT_CONFIG.contractAddress,
+              fromBlock: `0x${VAULT_CONFIG.deployBlock.toString(16)}`,
+              toBlock: `0x${latestBlock.toString(16)}`,
+              topics: [null, escrowTopic],
+            },
+          ],
         });
+
+        const fmt = (val: bigint) =>
+          `${formatTokenAmount(val, tokenMetaForEvents.decimals, 6)} ${tokenMetaForEvents.symbol}`;
 
         for (const log of logs) {
           try {
             const decoded = decodeEventLog({
               abi: milestoneEscrowVaultAbi,
               data: log.data,
-              topics: log.topics,
+              topics: log.topics as [Hex, ...Hex[]],
             });
             const args = decoded.args as Record<string, unknown>;
             if (args.escrowId !== escrowId) continue;
 
             const txHash = (log.transactionHash ?? '0x') as Hex;
-            const id = `${txHash}-${log.logIndex}`;
-            const fmt = (val: bigint) =>
-              `${formatTokenAmount(val, tokenMeta.decimals, 6)} ${tokenMeta.symbol}`;
+            const logIndex = log.logIndex ? Number(BigInt(log.logIndex)) : 0;
+            const blockNumber = log.blockNumber ? BigInt(log.blockNumber) : 0n;
+            const id = `${txHash}-${logIndex}`;
 
             switch (decoded.eventName) {
               case 'EscrowCreated':
@@ -127,9 +170,9 @@ export function useEscrowDetail(escrowId: bigint | null) {
                   eventName: decoded.eventName,
                   label: 'Escrow created',
                   detail: `Proposed by ${truncateAddress(String(args.client))} for ${fmt(args.totalAmount as bigint)}`,
-                  blockNumber: log.blockNumber ?? 0n,
+                  blockNumber,
                   txHash,
-                  logIndex: log.logIndex ?? 0,
+                  logIndex,
                 });
                 break;
               case 'EscrowAccepted':
@@ -138,9 +181,9 @@ export function useEscrowDetail(escrowId: bigint | null) {
                   eventName: decoded.eventName,
                   label: 'Terms accepted',
                   detail: `Provider ${truncateAddress(String(args.provider))} accepted terms`,
-                  blockNumber: log.blockNumber ?? 0n,
+                  blockNumber,
                   txHash,
-                  logIndex: log.logIndex ?? 0,
+                  logIndex,
                 });
                 break;
               case 'EscrowCancelled':
@@ -149,9 +192,9 @@ export function useEscrowDetail(escrowId: bigint | null) {
                   eventName: decoded.eventName,
                   label: 'Escrow cancelled',
                   detail: `Cancelled by client ${truncateAddress(String(args.client))}`,
-                  blockNumber: log.blockNumber ?? 0n,
+                  blockNumber,
                   txHash,
-                  logIndex: log.logIndex ?? 0,
+                  logIndex,
                 });
                 break;
               case 'EscrowFunded':
@@ -160,9 +203,9 @@ export function useEscrowDetail(escrowId: bigint | null) {
                   eventName: decoded.eventName,
                   label: 'Escrow funded',
                   detail: `${fmt(args.amount as bigint)} locked in vault`,
-                  blockNumber: log.blockNumber ?? 0n,
+                  blockNumber,
                   txHash,
-                  logIndex: log.logIndex ?? 0,
+                  logIndex,
                 });
                 break;
               case 'MilestoneSubmitted':
@@ -171,9 +214,9 @@ export function useEscrowDetail(escrowId: bigint | null) {
                   eventName: decoded.eventName,
                   label: `Milestone #${Number(args.milestoneId) + 1} submitted`,
                   detail: `Deliverable hash ${truncateAddress(String(args.deliverableHash), 10, 6)}`,
-                  blockNumber: log.blockNumber ?? 0n,
+                  blockNumber,
                   txHash,
-                  logIndex: log.logIndex ?? 0,
+                  logIndex,
                 });
                 break;
               case 'MilestoneApproved':
@@ -182,9 +225,9 @@ export function useEscrowDetail(escrowId: bigint | null) {
                   eventName: decoded.eventName,
                   label: `Milestone #${Number(args.milestoneId) + 1} approved`,
                   detail: `${fmt(args.amount as bigint)} credited to provider`,
-                  blockNumber: log.blockNumber ?? 0n,
+                  blockNumber,
                   txHash,
-                  logIndex: log.logIndex ?? 0,
+                  logIndex,
                 });
                 break;
               case 'MilestoneTimedOut':
@@ -193,9 +236,9 @@ export function useEscrowDetail(escrowId: bigint | null) {
                   eventName: decoded.eventName,
                   label: `Milestone #${Number(args.milestoneId) + 1} claimed after review timeout`,
                   detail: `${fmt(args.amount as bigint)} credited to provider`,
-                  blockNumber: log.blockNumber ?? 0n,
+                  blockNumber,
                   txHash,
-                  logIndex: log.logIndex ?? 0,
+                  logIndex,
                 });
                 break;
               case 'MilestoneExpiredRefunded': {
@@ -212,9 +255,9 @@ export function useEscrowDetail(escrowId: bigint | null) {
                   eventName: decoded.eventName,
                   label: `Milestone #${mIdx + 1} refunded (expired)`,
                   detail: `${fmt(amt)} credited to client`,
-                  blockNumber: log.blockNumber ?? 0n,
+                  blockNumber,
                   txHash,
-                  logIndex: log.logIndex ?? 0,
+                  logIndex,
                 });
                 break;
               }
@@ -224,9 +267,9 @@ export function useEscrowDetail(escrowId: bigint | null) {
                   eventName: decoded.eventName,
                   label: `Milestone #${Number(args.milestoneId) + 1} disputed`,
                   detail: `Raised by ${truncateAddress(String(args.raisedBy))}`,
-                  blockNumber: log.blockNumber ?? 0n,
+                  blockNumber,
                   txHash,
-                  logIndex: log.logIndex ?? 0,
+                  logIndex,
                 });
                 break;
               case 'DisputeResolved': {
@@ -244,9 +287,9 @@ export function useEscrowDetail(escrowId: bigint | null) {
                   eventName: decoded.eventName,
                   label: `Milestone #${mIdx + 1} dispute resolved`,
                   detail: `Provider ${fmt(pAmt)} · Client ${fmt(cAmt)}`,
-                  blockNumber: log.blockNumber ?? 0n,
+                  blockNumber,
                   txHash,
-                  logIndex: log.logIndex ?? 0,
+                  logIndex,
                 });
                 break;
               }
@@ -265,9 +308,9 @@ export function useEscrowDetail(escrowId: bigint | null) {
                   eventName: decoded.eventName,
                   label: `Milestone #${mIdx + 1} stale dispute settled`,
                   detail: `Provider ${fmt(pAmt)} · Client ${fmt(cAmt)}`,
-                  blockNumber: log.blockNumber ?? 0n,
+                  blockNumber,
                   txHash,
-                  logIndex: log.logIndex ?? 0,
+                  logIndex,
                 });
                 break;
               }
@@ -277,9 +320,9 @@ export function useEscrowDetail(escrowId: bigint | null) {
                   eventName: decoded.eventName,
                   label: 'Escrow completed',
                   detail: 'All milestones settled',
-                  blockNumber: log.blockNumber ?? 0n,
+                  blockNumber,
                   txHash,
-                  logIndex: log.logIndex ?? 0,
+                  logIndex,
                 });
                 break;
               default:
@@ -296,18 +339,35 @@ export function useEscrowDetail(escrowId: bigint | null) {
           }
           return b.logIndex - a.logIndex;
         });
-      } catch {
-        eventsUnavailable = true;
-      }
 
-      return {
-        escrow,
-        milestones,
-        tokenMeta,
-        resolvedOutcomes,
-        events,
-        eventsUnavailable,
-      };
+        return { resolvedOutcomes, events, eventsUnavailable: false };
+      } catch {
+        return { resolvedOutcomes: {}, events: [], eventsUnavailable: true };
+      }
     },
   });
+
+  const data: EscrowDetailData | null | undefined =
+    coreQuery.data === undefined
+      ? undefined
+      : coreQuery.data === null
+        ? null
+        : {
+            ...coreQuery.data,
+            resolvedOutcomes: eventsQuery.data?.resolvedOutcomes ?? {},
+            events: eventsQuery.data?.events ?? [],
+            eventsUnavailable: eventsQuery.data?.eventsUnavailable ?? false,
+            eventsLoading: eventsQuery.isLoading,
+          };
+
+  return {
+    data,
+    isLoading: coreQuery.isLoading,
+    isError: coreQuery.isError,
+    isFetching: coreQuery.isFetching || eventsQuery.isFetching,
+    refetch: async () => {
+      await coreQuery.refetch();
+      await eventsQuery.refetch();
+    },
+  };
 }

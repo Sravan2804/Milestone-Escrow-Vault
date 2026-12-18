@@ -70,5 +70,36 @@ describe('escrow action modals', () => {
     await user.click(screen.getByRole('button', { name: '0% (Full Client)' }));
     await user.click(screen.getByRole('button', { name: 'Confirm Resolution' }));
     expect(onResolve).toHaveBeenCalledWith(0n);
+
+    // Exact '0.00' should be accepted as zero provider share
+    const input = screen.getByLabelText(/Exact provider amount/i);
+    await user.clear(input);
+    await user.type(input, '0.00');
+    await user.click(screen.getByRole('button', { name: 'Confirm Resolution' }));
+    expect(onResolve).toHaveBeenLastCalledWith(0n);
+  });
+
+  it('SubmitDeliverableModal resets state when reopened for a different milestone', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <SubmitDeliverableModal
+        open
+        milestoneNumber={1}
+        onClose={vi.fn()}
+        onSubmit={vi.fn()}
+      />,
+    );
+    await user.type(screen.getByLabelText(/IPFS CID/i), 'https://example.com/v1');
+    expect(screen.getByLabelText(/IPFS CID/i)).toHaveValue('https://example.com/v1');
+
+    rerender(
+      <SubmitDeliverableModal
+        open
+        milestoneNumber={2}
+        onClose={vi.fn()}
+        onSubmit={vi.fn()}
+      />,
+    );
+    expect(screen.getByLabelText(/IPFS CID/i)).toHaveValue('');
   });
 });

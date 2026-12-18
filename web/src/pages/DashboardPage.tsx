@@ -257,7 +257,7 @@ export function DashboardPage() {
           ) : (
             <div className="mt-1.5 space-y-1">
               {totals
-                .filter((t, idx) => idx === 0 || t.totalLocked > 0n)
+                .filter((t) => t.token.isNative || t.totalLocked > 0n)
                 .map((t) => (
                   <TokenAmount
                     key={t.token.address}
@@ -289,7 +289,7 @@ export function DashboardPage() {
           ) : (
             <div className="mt-1.5 space-y-1">
               {totals
-                .filter((t, idx) => idx === 0 || t.totalClaimable > 0n)
+                .filter((t) => t.token.isNative || t.totalClaimable > 0n)
                 .map((t) => (
                   <TokenAmount
                     key={t.token.address}
