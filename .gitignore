@@ -7,5 +7,7 @@ broadcast/
 .env
 .env.*
 
-# IDE / OS
+# IDE / OS / Agent configs
 .DS_Store
+.agent/
+.agents/
