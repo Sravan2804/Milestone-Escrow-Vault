@@ -124,6 +124,6 @@ describe('shared components', () => {
       </WagmiProvider>,
     );
     expect(screen.getByText('0.5')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Withdraw/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Withdraw' })).toBeEnabled();
   });
 });
