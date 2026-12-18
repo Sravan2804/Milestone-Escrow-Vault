@@ -35,6 +35,7 @@ export interface MilestoneCardProps {
   tokenMeta: TokenMeta;
   role: UserRole;
   chainNow: bigint;
+  confirmedBlockTimestamp: bigint | null;
   outcome?: ResolvedOutcome;
   busy?: boolean;
   onAction: (actionId: MilestoneActionId, milestone: MilestoneRecord) => void;
@@ -47,6 +48,7 @@ export function MilestoneCard({
   tokenMeta,
   role,
   chainNow,
+  confirmedBlockTimestamp,
   outcome,
   busy = false,
   onAction,
@@ -61,6 +63,19 @@ export function MilestoneCard({
   const [copiedHash, setCopiedHash] = useState(false);
 
   const evalResult = getMilestoneActions(escrow, milestone, role, chainNow);
+  const TIMEOUT_ACTIONS = new Set<MilestoneActionId>([
+    'refundExpired',
+    'claimTimeout',
+    'claimStaleDispute',
+  ]);
+  const deadlineConfirmedOnChain =
+    evalResult.deadline === null ||
+    (confirmedBlockTimestamp !== null &&
+      confirmedBlockTimestamp >= evalResult.deadline);
+  const hasPendingTimeoutConfirmation =
+    evalResult.isDeadlinePassed &&
+    !deadlineConfirmedOnChain &&
+    evalResult.actions.some((a) => TIMEOUT_ACTIONS.has(a.id));
   const hasHash = milestone.deliverableHash.toLowerCase() !== ZERO_BYTES32;
   const stalePreview =
     milestone.status === MilestoneStatus.Disputed
@@ -288,16 +303,21 @@ export function MilestoneCard({
         style={{ borderColor: 'var(--border-default)' }}
       >
         <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-          {evalResult.helperText}
+          {hasPendingTimeoutConfirmation
+            ? 'Countdown reached zero locally — waiting for a fresh Base Sepolia block to confirm the deadline before enabling this action.'
+            : evalResult.helperText}
         </p>
 
         {evalResult.actions.length > 0 ? (
           <div className="flex shrink-0 flex-wrap gap-2">
-            {evalResult.actions.map((action) => (
+            {evalResult.actions.map((action) => {
+              const awaitingBlock =
+                TIMEOUT_ACTIONS.has(action.id) && !deadlineConfirmedOnChain;
+              return (
               <button
                 key={action.id}
                 type="button"
-                disabled={busy}
+                disabled={busy || awaitingBlock}
                 onClick={() => onAction(action.id, milestone)}
                 className={
                   action.variant === 'primary'
@@ -307,9 +327,10 @@ export function MilestoneCard({
                       : 'btn-secondary rounded-lg px-3.5 py-2 text-xs font-semibold'
                 }
               >
-                {action.label}
+                {awaitingBlock ? 'Confirming deadline…' : action.label}
               </button>
-            ))}
+              );
+            })}
           </div>
         ) : null}
       </div>

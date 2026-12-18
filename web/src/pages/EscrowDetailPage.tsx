@@ -96,7 +96,7 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
 
   const { address } = useAccount();
   const { isWrongChain, switchToBaseSepolia, openWithdraw } = useAppShell();
-  const { chainNow, isSynced, resync } = useChainClock();
+  const { chainNow, confirmedBlockTimestamp, isSynced, resync } = useChainClock();
   const { data, isLoading, isError, refetch, isFetching } = useEscrowDetail(parsedId);
   const { executeWrite, isPending } = useVaultWrite();
 
@@ -841,6 +841,7 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
               tokenMeta={tokenMeta}
               role={role}
               chainNow={chainNow}
+              confirmedBlockTimestamp={confirmedBlockTimestamp}
               outcome={resolvedOutcomes[ms.id]}
               busy={isPending}
               onAction={handleMilestoneAction}

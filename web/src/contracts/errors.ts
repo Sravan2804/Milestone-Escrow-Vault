@@ -81,9 +81,9 @@ export const KNOWN_CONTRACT_ERRORS: Record<string, DecodedErrorInfo> = {
     message: 'Do not attach ETH when funding an ERC-20 token escrow.',
   },
   FeeOnTransferNotSupported: {
-    title: 'Fee-on-transfer token rejected',
+    title: 'Token transfer amount mismatch',
     message:
-      'The vault received less than the expected amount. Fee-on-transfer and rebasing tokens are not supported.',
+      'The vault did not receive the exact requested amount. Fee-on-transfer tokens are rejected at funding time to preserve vault solvency.',
   },
   EmptyDeliverableHash: {
     title: 'Empty deliverable hash',

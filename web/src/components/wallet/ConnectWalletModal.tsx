@@ -26,7 +26,7 @@ export function ConnectWalletModal({
   const hasInjected =
     typeof window !== 'undefined' &&
     Boolean((window as unknown as { ethereum?: unknown }).ethereum);
-  const hasAnyConnector = hasInjected || connectors.length > 1;
+  const hasAnyConnector = hasInjected || connectors.some((c) => c.id !== 'injected');
 
   return (
     <div

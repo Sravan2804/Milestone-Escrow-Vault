@@ -106,8 +106,8 @@ graph TD
 - [ ] **Step 1: Initialize `web/package.json` and install dependencies**
   Create `web/package.json` with scripts `dev`, `build`, `preview`, `typecheck`, `test`, `test:run`, `sync-abi`, and install `react`, `react-dom`, `react-router-dom`, `wagmi`, `viem`, `@tanstack/react-query`, `lucide-react`, plus devDeps `typescript`, `vite`, `@vitejs/plugin-react`, `tailwindcss`, `@tailwindcss/vite`, `@types/react`, `@types/react-dom`, `vitest`, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`, `jsdom`.
 - [ ] **Step 2: Configure TypeScript strict mode, Vite (`base: './'`), Vitest (`jsdom`), `index.html` (Google Fonts `Inter` + `JetBrains Mono` + inline anti-FOUC theme script)**
-- [ ] **Step 3: Write `web/scripts/sync-abi.mjs` and run it to generate `web/src/contracts/milestoneEscrowVaultAbi.ts`**
-  Verify output exports `milestoneEscrowVaultAbi` with all 66 entries (26 functions, 13 events, 27 errors) typed `as const`.
+- [ ] **Step 3: Run `forge build`, write `web/scripts/sync-abi.mjs`, and run it to generate `web/src/contracts/milestoneEscrowVaultAbi.ts`**
+  Ensure `out/MilestoneEscrowVault.sol/MilestoneEscrowVault.json` is freshly built with `forge build` before running `node web/scripts/sync-abi.mjs`. Verify output exports `milestoneEscrowVaultAbi` with all 66 entries (26 functions, 13 events, 27 errors) typed `as const`.
 - [ ] **Step 4: Write `web/src/index.css` with Tailwind v4 and exact Light (Warm Clearinghouse) + Dark (Institutional Slate) CSS variables, `tabular-nums` helper, focus rings, and `prefers-reduced-motion` guard**
 - [ ] **Step 5: Write `config.ts`, `erc20Abi.ts`, `types.ts`, `wagmi.ts`, `theme.ts`, and `test/setup.ts`**
 - [ ] **Step 6: Verify scaffold compiles cleanly**
@@ -178,7 +178,7 @@ graph TD
 
 **Interfaces:**
 - Produces:
-  - `useChainClock()` → `{ chainNow: bigint, isSynced: boolean, syncError: boolean, resync: () => Promise<void> }` (fetches Base Sepolia `getBlock()`, computes offset, ticks every 1s)
+  - `useChainClock()` → `{ chainNow: bigint, confirmedBlockTimestamp: bigint | null, isSynced: boolean, syncError: boolean, resync: () => Promise<void> }` (fetches Base Sepolia `getBlock()`, exposes the last confirmed `block.timestamp`, computes offset, and ticks `chainNow` every 1s for smooth countdowns; timeout actions must stay disabled until `confirmedBlockTimestamp >= deadline`)
   - `useVaultConstants()` → `{ constants: VaultConstants, isLoading: boolean }`
   - `useVaultOverview()` → `{ totalEscrows: bigint, escrows: EscrowSummary[], discoveredTokens: TokenMeta[], totalsByToken: TokenTotals[], isLoading: boolean, isError: boolean, error: unknown, refetch: () => void }` (batches `getEscrow` multicalls in chunks of 25; auto-discovers every token referenced by existing escrows + ETH)
   - `useEscrowDetail(escrowId: bigint | null)` → `{ escrow, milestones, tokenMeta, resolvedOutcomes, events, eventsUnavailable, isLoading, isError, notFound, refetch }` (best-effort `getLogs` from `deployBlock: 73052090n` with safe fallback if RPC restricts log ranges)

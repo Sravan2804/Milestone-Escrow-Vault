@@ -12,6 +12,7 @@ export function useChainClock() {
   const [chainNow, setChainNow] = useState<bigint>(() =>
     BigInt(Math.floor(Date.now() / 1000)),
   );
+  const [confirmedBlockTimestamp, setConfirmedBlockTimestamp] = useState<bigint | null>(null);
   const [isSynced, setIsSynced] = useState(false);
   const [syncError, setSyncError] = useState(false);
 
@@ -23,6 +24,7 @@ export function useChainClock() {
       const blockSec = Number(block.timestamp);
       offsetSecondsRef.current = blockSec - localSec;
       setChainNow(block.timestamp);
+      setConfirmedBlockTimestamp(block.timestamp);
       setIsSynced(true);
       setSyncError(false);
     } catch {
@@ -46,5 +48,5 @@ export function useChainClock() {
     return () => window.clearInterval(tickInterval);
   }, []);
 
-  return { chainNow, isSynced, syncError, resync };
+  return { chainNow, confirmedBlockTimestamp, isSynced, syncError, resync };
 }

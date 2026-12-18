@@ -499,7 +499,7 @@ export function CreateEscrowPage() {
                 >
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   <span>
-                    Standard ERC-20 tokens only. Fee-on-transfer or rebasing tokens are rejected at funding time to protect vault solvency.
+                    Standard ERC-20 tokens only. Transfers that deliver a different amount (such as fee-on-transfer tokens) are rejected at funding time. Rebasing tokens are unsupported even if the initial transfer delivers the exact amount.
                   </span>
                 </div>
               </div>

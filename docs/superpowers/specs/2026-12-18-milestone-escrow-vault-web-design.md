@@ -243,7 +243,7 @@ If wallet is disconnected, the form remains viewable/fillable as a preview with 
   - Inline validation rejecting empty, malformed, `0x0`, and any duplicate across Client/Provider/Arbiter (with clear message explaining *why* all 3 roles must be distinct).
 - **Section 2 — Asset:**
   - Segmented control: `Native ETH` | `USDC (Base Sepolia)` | `Custom ERC-20`
-  - For ERC-20: verifies on-chain bytecode (`getBytecode`), reads `symbol()`, `decimals()`, and connected wallet balance. Clear inline warning: *"Standard ERC-20 only — fee-on-transfer or rebasing tokens are rejected when funding."*
+  - For ERC-20: verifies on-chain bytecode (`getBytecode`), reads `symbol()`, `decimals()`, and connected wallet balance. Clear inline warning: *"Standard ERC-20 only — transfers that deliver less or more than the exact amount (such as fee-on-transfer tokens) are rejected when funding. Rebasing tokens are unsupported and are not detected if the initial transfer delivers the exact amount."*
 - **Section 3 — Time Windows:**
   - `Review Window` (time client has to inspect submitted work before provider can auto-claim): presets `1 Day`, `3 Days`, `7 Days`, `14 Days` + custom numeric input (days/hours) validated against on-chain `MIN_REVIEW_WINDOW` / `MAX_REVIEW_WINDOW` (1–30 days).
   - `Arbitration Window` (time arbiter has to resolve a dispute before stale-dispute fallback unlocks): presets **`3 Days`, `7 Days`, `14 Days`** (NO 1-day preset!) + custom input validated against on-chain `MIN_ARBITRATION_WINDOW` / `MAX_ARBITRATION_WINDOW` (3–30 days).
