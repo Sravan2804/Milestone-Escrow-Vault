@@ -1,17 +1,159 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
-  Clock,
   ExternalLink,
-  Scale,
-  ShieldCheck,
   Wallet,
 } from 'lucide-react';
 import { NATIVE_ETH_ADDRESS, VAULT_CONFIG } from '../contracts/config';
 import { useVaultOverview } from '../hooks/useVaultOverview';
 import { explorerAddressUrl, formatTokenAmount, truncateAddress } from '../lib/format';
 
+type RoleTab = 'client' | 'provider' | 'arbiter';
+
+interface RoleProtectionSpec {
+  id: RoleTab;
+  label: string;
+  scope: string;
+  thesis: string;
+  protections: Array<{
+    lead: string;
+    detail: string;
+  }>;
+  guards: Array<{
+    comment: string;
+    condition: string;
+    call: string;
+    effect: string;
+  }>;
+}
+
+const ROLE_SPECS: Record<RoleTab, RoleProtectionSpec> = {
+  client: {
+    id: 'client',
+    label: 'Client',
+    scope: 'escrow.client',
+    thesis: 'Funds stay cancellable until deposit, and missed delivery settles directly back to your balance.',
+    protections: [
+      {
+        lead: 'Exit cleanly before lockup.',
+        detail: 'Cancel anytime in Created or Accepted before signing fundEscrow—zero assets move.',
+      },
+      {
+        lead: 'Reclaim missed delivery windows.',
+        detail: 'If a milestone passes fundedAt + deliveryWindow without submission, claim a 100% refund with no arbiter required.',
+      },
+      {
+        lead: 'Approve or freeze submitted work.',
+        detail: 'Release payouts immediately when satisfied, or raise a dispute inside reviewWindow if the deliverable is incomplete.',
+      },
+    ],
+    guards: [
+      {
+        comment: '// Pre-funding abort',
+        condition: 'status in {Created, Accepted}',
+        call: 'cancelEscrow(id)',
+        effect: 'Transitions to Cancelled; 0 funds locked.',
+      },
+      {
+        comment: '// Missed delivery (1–180d)',
+        condition: 'now >= fundedAt + deliveryWindow',
+        call: 'refundExpiredMilestone(id, ms)',
+        effect: 'Credits 100% to client claimableBalances.',
+      },
+      {
+        comment: '// Challenge submitted deliverable',
+        condition: 'Submitted && now < statusChangedAt + review',
+        call: 'raiseDispute(id, ms)',
+        effect: 'Freezes milestone for arbiter review.',
+      },
+    ],
+  },
+  provider: {
+    id: 'provider',
+    label: 'Provider',
+    scope: 'escrow.provider',
+    thesis: 'Terms require your on-chain signature before work begins, and client silence still pays out.',
+    protections: [
+      {
+        lead: 'No unilateral term changes.',
+        detail: 'A client cannot fund an escrow until you review every amount, deadline, and arbiter and sign acceptEscrow.',
+      },
+      {
+        lead: 'Verified collateral before you build.',
+        detail: 'fundEscrow verifies balanceAfter - balanceBefore == totalAmount for ERC-20 and ETH so funds sit in the contract.',
+      },
+      {
+        lead: 'Self-claim on reviewer silence.',
+        detail: 'Once your deliverable hash is submitted, missing review past reviewWindow lets you pull the full milestone amount.',
+      },
+    ],
+    guards: [
+      {
+        comment: '// Explicit consent gate',
+        condition: 'status == Created',
+        call: 'acceptEscrow(id)',
+        effect: 'Unlocks client funding; locks deadlines.',
+      },
+      {
+        comment: '// Exact deposit verification',
+        condition: 'balanceAfter - balanceBefore == totalAmount',
+        call: 'fundEscrow(id)',
+        effect: 'Sets fundedAt; starts deliveryWindow.',
+      },
+      {
+        comment: '// Client silent past reviewWindow (1–30d)',
+        condition: 'now >= statusChangedAt + reviewWindow',
+        call: 'claimTimedOutMilestone(id, ms)',
+        effect: 'Credits 100% to provider claimableBalances.',
+      },
+    ],
+  },
+  arbiter: {
+    id: 'arbiter',
+    label: 'Arbiter',
+    scope: 'escrow.arbiter',
+    thesis: 'Called strictly when a milestone is disputed—zero custody or intervention on normal payouts.',
+    protections: [
+      {
+        lead: 'Scoped only to frozen milestones.',
+        detail: 'Happy-path approvals, expired refunds, and review timeouts settle directly between client and provider.',
+      },
+      {
+        lead: 'Zero-dust resolution math.',
+        detail: 'Allocate any providerAmount from 0 to milestone.amount; the client receives exact amount - providerAmount.',
+      },
+      {
+        lead: 'Deterministic fallback prevents lockup.',
+        detail: 'If arbitrationWindow (3–30 days) expires unresolved, either party settles via work-aware fallback.',
+      },
+    ],
+    guards: [
+      {
+        comment: '// Bounded ruling window (3–30d)',
+        condition: 'Disputed && now < statusChangedAt + arb',
+        call: 'resolveDispute(id, ms, providerAmt)',
+        effect: 'Splits providerAmt and amount - providerAmt.',
+      },
+      {
+        comment: '// Stale dispute: nothing delivered',
+        condition: 'deliverableHash == bytes32(0)',
+        call: 'claimStaleDispute(id, ms)',
+        effect: 'Fallback credits 100% to client, 0% provider.',
+      },
+      {
+        comment: '// Stale dispute: work submitted',
+        condition: 'deliverableHash != bytes32(0)',
+        call: 'claimStaleDispute(id, ms)',
+        effect: 'Fallback credits 50% provider, remainder client.',
+      },
+    ],
+  },
+};
+
 export function LandingPage() {
+  const [activeRole, setActiveRole] = useState<RoleTab>('client');
+  const activeSpec = ROLE_SPECS[activeRole];
   const { data: overview, isLoading } = useVaultOverview();
   const ethTotals = overview?.totalsByToken.find(
     (t) => t.token.address.toLowerCase() === NATIVE_ETH_ADDRESS.toLowerCase(),
@@ -278,11 +420,8 @@ export function LandingPage() {
                   {item.step}
                 </span>
                 <span
-                  className="rounded px-2 py-0.5 font-mono text-[11px]"
-                  style={{
-                    backgroundColor: 'var(--bg-subtle)',
-                    color: 'var(--text-secondary)',
-                  }}
+                  className="font-mono text-[11px]"
+                  style={{ color: 'var(--text-muted)' }}
                 >
                   {item.actor}
                 </span>
@@ -298,74 +437,161 @@ export function LandingPage() {
         </ol>
       </section>
 
-      {/* Role Protections */}
+      {/* Role Protections — Interactive Switcher + Contract Proof */}
       <section className="py-14">
-        <div className="max-w-2xl">
-          <h2 className="text-2xl font-medium tracking-tight" style={{ color: 'var(--text-primary)' }}>
-            Built-in protections for every role
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-            Every timeout boundary is enforced by the smart contract so money can never get stranded if one party disappears.
-          </p>
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="max-w-xl">
+            <h2 className="text-2xl font-medium tracking-tight" style={{ color: 'var(--text-primary)' }}>
+              Built-in protections for every role
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+              Inspect the exact smart contract guarantees and fallback rules enforced for each wallet.
+            </p>
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="Select escrow participant role"
+            className="inline-flex w-fit rounded-lg border p-1"
+            style={{
+              backgroundColor: 'var(--bg-inset)',
+              borderColor: 'var(--border-default)',
+            }}
+          >
+            {(['client', 'provider', 'arbiter'] as const).map((tab) => {
+              const selected = activeRole === tab;
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setActiveRole(tab)}
+                  className="inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors"
+                  style={{
+                    backgroundColor: selected ? 'var(--bg-surface)' : 'transparent',
+                    color: selected ? 'var(--text-primary)' : 'var(--text-secondary)',
+                    boxShadow: selected ? 'var(--shadow-sm)' : 'none',
+                  }}
+                >
+                  {selected ? (
+                    <span
+                      className="h-1.5 w-1.5 rounded-full"
+                      style={{ backgroundColor: 'var(--accent)' }}
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                  {ROLE_SPECS[tab].label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="mt-8 divide-y border-y" style={{ borderColor: 'var(--border-default)' }}>
-          {[
-            {
-              icon: ShieldCheck,
-              role: 'For Clients',
-              rules: [
-                'Cancel anytime before funding if plans change.',
-                'Refund any milestone automatically if the provider misses the delivery deadline.',
-                'Raise a dispute during the review window if delivered work is incomplete.',
-              ],
-            },
-            {
-              icon: Clock,
-              role: 'For Providers',
-              rules: [
-                'Funds are visibly locked on-chain before you start building.',
-                'Explicit consent prevents unilateral deadline or arbiter changes.',
-                'Claim payment automatically if the client ignores your submission past the review window.',
-              ],
-            },
-            {
-              icon: Scale,
-              role: 'For Arbiters',
-              rules: [
-                'Only step in if a dispute is raised—never touch normal happy-path escrows.',
-                'Split disputed milestones from 0% to 100% with exact zero-dust math.',
-                'If an arbiter is unreachable past the window, a deterministic fallback prevents lockup.',
-              ],
-            },
-          ].map((col) => {
-            const Icon = col.icon;
-            return (
-              <div
-                key={col.role}
-                className="grid gap-4 py-6 md:grid-cols-12 md:items-start"
-                style={{ borderColor: 'var(--border-default)' }}
-              >
-                <div className="flex items-center gap-2 md:col-span-3" style={{ color: 'var(--text-primary)' }}>
-                  <Icon className="h-4 w-4" style={{ color: 'var(--accent)' }} strokeWidth={1.5} />
-                  <h3 className="text-base font-medium">{col.role}</h3>
-                </div>
-                <ol className="space-y-2.5 text-sm leading-relaxed md:col-span-9" style={{ color: 'var(--text-secondary)' }}>
-                  {col.rules.map((rule, idx) => (
-                    <li key={rule} className="flex gap-3">
-                      <span
-                        className="mt-0.5 shrink-0 font-mono text-xs tabular-nums"
-                        style={{ color: 'var(--text-muted)' }}
-                      >
-                        0{idx + 1}
-                      </span>
-                      <span>{rule}</span>
+        <div className="surface-card mt-6 overflow-hidden rounded-xl">
+          <div className="grid lg:grid-cols-12" role="tabpanel" aria-label={`${activeSpec.label} protections`}>
+            {/* Left: Concise thesis + bold lead-ins */}
+            <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-7">
+              <div>
+                <p
+                  className="text-base font-medium leading-snug sm:text-lg"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  {activeSpec.thesis}
+                </p>
+
+                <ul className="mt-6 space-y-5">
+                  {activeSpec.protections.map((item) => (
+                    <li
+                      key={item.lead}
+                      className="border-l-2 pl-4"
+                      style={{ borderColor: 'var(--border-strong)' }}
+                    >
+                      <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                        <strong className="font-medium" style={{ color: 'var(--text-primary)' }}>
+                          {item.lead}
+                        </strong>{' '}
+                        {item.detail}
+                      </p>
                     </li>
                   ))}
-                </ol>
+                </ul>
               </div>
-            );
-          })}
+
+              <div
+                className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t pt-4 text-xs"
+                style={{ borderColor: 'var(--border-default)', color: 'var(--text-muted)' }}
+              >
+                <span>All payouts credit pull-based withdrawable balances via CEI + transient reentrancy guard.</span>
+                <Link
+                  to="/guide"
+                  className="inline-flex items-center gap-1 font-medium underline"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  Read full rules
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                </Link>
+              </div>
+            </div>
+
+            {/* Right: Minimal monospace contract proof */}
+            <div
+              className="flex flex-col justify-between border-t p-6 sm:p-8 lg:col-span-5 lg:border-l lg:border-t-0"
+              style={{
+                backgroundColor: 'var(--bg-inset)',
+                borderColor: 'var(--border-default)',
+              }}
+            >
+              <div>
+                <div
+                  className="flex items-center justify-between gap-2 border-b pb-3"
+                  style={{ borderColor: 'var(--border-default)' }}
+                >
+                  <span className="font-mono text-xs font-medium" style={{ color: 'var(--text-primary)' }}>
+                    On-chain guard readout
+                  </span>
+                  <span className="font-mono text-[11px]" style={{ color: 'var(--accent)' }}>
+                    {activeSpec.scope}
+                  </span>
+                </div>
+
+                <div className="mt-4 space-y-4 font-mono text-xs">
+                  {activeSpec.guards.map((g) => (
+                    <div key={g.comment} className="space-y-1">
+                      <div style={{ color: 'var(--text-muted)' }}>{g.comment}</div>
+                      <div className="leading-relaxed">
+                        <span style={{ color: 'var(--text-secondary)' }}>{g.condition}</span>{' '}
+                        <span style={{ color: 'var(--accent)' }}>→</span>{' '}
+                        <span className="font-medium" style={{ color: 'var(--text-primary)' }}>
+                          {g.call}
+                        </span>
+                      </div>
+                      <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                        {g.effect}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div
+                className="mt-6 flex items-center justify-between border-t pt-3 font-mono text-[11px]"
+                style={{ borderColor: 'var(--border-default)', color: 'var(--text-muted)' }}
+              >
+                <span>MilestoneEscrowVault.sol</span>
+                <a
+                  href={explorerAddressUrl(VAULT_CONFIG.contractAddress)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 underline"
+                  style={{ color: 'var(--text-secondary)' }}
+                >
+                  Verify contract
+                  <ExternalLink className="h-3 w-3" strokeWidth={1.5} />
+                </a>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 

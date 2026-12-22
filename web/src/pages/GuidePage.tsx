@@ -65,7 +65,7 @@ export function GuidePage() {
 
       {/* Lifecycle Diagrams */}
       <section className="mt-10 space-y-6">
-        <h2 className="text-xl font-semibold" style={{ color: 'var(--text-primary)' }}>
+        <h2 className="text-xl font-medium" style={{ color: 'var(--text-primary)' }}>
           Escrow lifecycle
         </h2>
         <div
@@ -117,7 +117,7 @@ export function GuidePage() {
           Swipe horizontally to view full diagram →
         </p>
 
-        <h2 className="pt-2 text-xl font-semibold" style={{ color: 'var(--text-primary)' }}>
+        <h2 className="pt-2 text-xl font-medium" style={{ color: 'var(--text-primary)' }}>
           Milestone lifecycle (once Funded)
         </h2>
         <div
@@ -176,7 +176,7 @@ export function GuidePage() {
 
       {/* FAQ */}
       <section className="mt-12">
-        <h2 className="text-xl font-semibold" style={{ color: 'var(--text-primary)' }}>
+        <h2 className="text-xl font-medium" style={{ color: 'var(--text-primary)' }}>
           Frequently asked questions
         </h2>
         <div
@@ -186,7 +186,7 @@ export function GuidePage() {
           {FAQ_ITEMS.map((item) => (
             <details key={item.q} className="group py-4">
               <summary
-                className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold sm:text-base"
+                className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium sm:text-base"
                 style={{ color: 'var(--text-primary)' }}
               >
                 <span>{item.q}</span>
@@ -217,7 +217,7 @@ export function GuidePage() {
           borderColor: 'var(--border-default)',
         }}
       >
-        <h2 className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
+        <h2 className="text-base font-medium" style={{ color: 'var(--text-primary)' }}>
           Important safety notes
         </h2>
         <ul className="mt-3 space-y-2 text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
@@ -237,7 +237,7 @@ export function GuidePage() {
               style={{ color: 'var(--accent)' }}
             >
               {VAULT_CONFIG.contractAddress}
-              <ExternalLink className="h-3 w-3" />
+              <ExternalLink className="h-3 w-3" strokeWidth={1.5} />
             </a>
           </li>
         </ul>
@@ -248,11 +248,11 @@ export function GuidePage() {
             className="btn-secondary inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium"
           >
             Browse live escrows
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
           </Link>
           <Link
             to="/create"
-            className="btn-primary rounded-lg px-4 py-2 text-sm font-semibold"
+            className="btn-primary rounded-lg px-4 py-2 text-sm font-medium"
           >
             Create an escrow
           </Link>
