@@ -165,7 +165,7 @@ export function LandingPage() {
             <div className="space-y-2">
               <div
                 className="grid grid-cols-12 gap-1 overflow-hidden rounded p-1"
-                style={{ backgroundColor: 'var(--bg-subtle)' }}
+                style={{ backgroundColor: 'var(--bg-inset)' }}
                 aria-hidden="true"
               >
                 <div
@@ -180,8 +180,8 @@ export function LandingPage() {
                 <div
                   className="col-span-3 rounded-sm px-2 py-1.5 font-mono text-[11px] font-medium"
                   style={{
-                    backgroundColor: 'var(--status-submitted-bg)',
-                    color: 'var(--status-submitted-fg)',
+                    backgroundColor: 'var(--bg-surface)',
+                    color: 'var(--text-secondary)',
                   }}
                 >
                   Review 1–30d
@@ -189,7 +189,7 @@ export function LandingPage() {
                 <div
                   className="col-span-3 rounded-sm px-2 py-1.5 font-mono text-[11px] font-medium"
                   style={{
-                    backgroundColor: 'var(--accent-soft)',
+                    backgroundColor: 'var(--bg-surface)',
                     color: 'var(--accent)',
                   }}
                 >
@@ -309,7 +309,7 @@ export function LandingPage() {
           </p>
         </div>
 
-        <div className="mt-8 grid gap-8 md:grid-cols-3">
+        <div className="mt-8 divide-y border-y" style={{ borderColor: 'var(--border-default)' }}>
           {[
             {
               icon: ShieldCheck,
@@ -343,14 +343,14 @@ export function LandingPage() {
             return (
               <div
                 key={col.role}
-                className="border-t pt-5"
-                style={{ borderColor: 'var(--border-strong)' }}
+                className="grid gap-4 py-6 md:grid-cols-12 md:items-start"
+                style={{ borderColor: 'var(--border-default)' }}
               >
-                <div className="flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+                <div className="flex items-center gap-2 md:col-span-3" style={{ color: 'var(--text-primary)' }}>
                   <Icon className="h-4 w-4" style={{ color: 'var(--accent)' }} strokeWidth={1.5} />
                   <h3 className="text-base font-medium">{col.role}</h3>
                 </div>
-                <ol className="mt-4 space-y-3 text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                <ol className="space-y-2.5 text-sm leading-relaxed md:col-span-9" style={{ color: 'var(--text-secondary)' }}>
                   {col.rules.map((rule, idx) => (
                     <li key={rule} className="flex gap-3">
                       <span

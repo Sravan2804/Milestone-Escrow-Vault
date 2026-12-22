@@ -166,19 +166,18 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {/* Pull-Payment Banner */}
+      {/* Pull-Payment Banner (neutral raised surface with accent hairline rule) */}
       {hasAnyClaimable ? (
         <div
-          className="mt-6 flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between"
+          className="surface-card mt-6 flex flex-col gap-3 rounded-xl border-l-4 p-4 sm:flex-row sm:items-center sm:justify-between"
           style={{
-            backgroundColor: 'var(--status-settled-bg)',
-            borderColor: 'color-mix(in srgb, var(--status-settled-dot) 35%, transparent)',
+            borderLeftColor: 'var(--accent)',
           }}
         >
-          <div className="flex items-start gap-2.5 text-sm" style={{ color: 'var(--status-settled-fg)' }}>
-            <ArrowDownToLine className="mt-0.5 h-4 w-4 shrink-0" />
+          <div className="flex items-start gap-2.5 text-sm" style={{ color: 'var(--text-primary)' }}>
+            <ArrowDownToLine className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--accent)' }} />
             <div>
-              <p className="font-semibold">
+              <p className="font-medium">
                 You have{' '}
                 {nonZeroClaimable
                   .map(
@@ -188,7 +187,7 @@ export function DashboardPage() {
                   .join(' and ')}{' '}
                 ready to withdraw.
               </p>
-              <p className="text-xs opacity-90">
+              <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
                 Payouts and refunds wait in your vault balance (pull-over-push) until you claim them.
               </p>
             </div>
@@ -196,8 +195,7 @@ export function DashboardPage() {
           <button
             type="button"
             onClick={openWithdraw}
-            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90"
-            style={{ backgroundColor: 'var(--status-settled-dot)' }}
+            className="btn-primary inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-xs font-medium"
           >
             Withdraw Now
           </button>
