@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { isAddress, type Address } from 'viem';
+import { baseSepolia } from 'viem/chains';
 import { ArrowDownToLine, Loader2, Search, Wallet, X } from 'lucide-react';
 import { NATIVE_ETH_ADDRESS, VAULT_CONFIG } from '../../contracts/config';
 import { milestoneEscrowVaultAbi } from '../../contracts/milestoneEscrowVaultAbi';
@@ -27,7 +28,7 @@ export function WithdrawDrawer({
   onClose,
   account,
   isWrongChain,
-  onSwitchChain,
+  onSwitchChain: _onSwitchChain,
   onOpenConnect,
   items,
   isLoading,
@@ -72,10 +73,6 @@ export function WithdrawDrawer({
   const fallbackVisible = visibleItems.length > 0 ? visibleItems : ethItem ? [ethItem] : [];
 
   const handleWithdraw = async (item: ClaimableTokenItem) => {
-    if (isWrongChain) {
-      onSwitchChain();
-      return;
-    }
     setWithdrawingToken(item.token.address);
     try {
       const amountLabel = `${formatTokenAmount(item.amount, item.token.decimals, 6)} ${item.token.symbol}`;
@@ -89,7 +86,7 @@ export function WithdrawDrawer({
             abi: milestoneEscrowVaultAbi,
             functionName: 'withdraw',
             args: [item.token.address],
-            chainId: VAULT_CONFIG.chainId,
+            chain: baseSepolia,
           }),
       });
       if (res) {

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import type { Address } from 'viem';
-import { useAccount, useChainId, useDisconnect, useSwitchChain } from 'wagmi';
-import { VAULT_CONFIG } from '../../contracts/config';
+import { baseSepolia } from 'viem/chains';
+import { useAccount, useDisconnect, useSwitchChain } from 'wagmi';
 import type { ClaimableTokenItem } from '../../contracts/types';
 import { useClaimableBalances } from '../../hooks/useClaimableBalances';
 import { useVaultOverview } from '../../hooks/useVaultOverview';
@@ -31,8 +31,7 @@ export function useAppShell(): AppShellContextValue {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { address, isConnected } = useAccount();
-  const chainId = useChainId();
+  const { address, isConnected, chainId } = useAccount();
   const { disconnect } = useDisconnect();
   const { switchChain, isPending: isSwitching } = useSwitchChain();
   const { theme, toggleTheme } = useTheme();
@@ -42,7 +41,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [customTokens, setCustomTokens] = useState<Address[]>([]);
 
-  const isWrongChain = isConnected && chainId !== VAULT_CONFIG.chainId;
+  const isWrongChain = isConnected && chainId !== baseSepolia.id;
 
   const knownTokenAddresses = useMemo(() => {
     const discovered = (overview?.discoveredTokens ?? []).map((t) => t.address);
@@ -52,8 +51,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const claimable = useClaimableBalances(address, knownTokenAddresses);
 
   const switchToBaseSepolia = useCallback(() => {
-    switchChain({ chainId: VAULT_CONFIG.chainId });
-  }, [switchChain]);
+    if (isConnected && chainId !== baseSepolia.id) {
+      switchChain({ chainId: baseSepolia.id });
+    }
+  }, [chainId, isConnected, switchChain]);
 
   const contextValue = useMemo<AppShellContextValue>(
     () => ({

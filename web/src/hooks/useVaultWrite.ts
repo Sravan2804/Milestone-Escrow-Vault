@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Hex, TransactionReceipt } from 'viem';
-import { usePublicClient, useWriteContract } from 'wagmi';
+import { baseSepolia } from 'viem/chains';
+import { useAccount, usePublicClient, useSwitchChain, useWriteContract } from 'wagmi';
 import { useToast } from '../components/shared/ToastProvider';
 import { VAULT_CONFIG } from '../contracts/config';
 import { decodeVaultError } from '../contracts/errors';
@@ -17,6 +18,8 @@ export interface ExecuteWriteOptions {
 }
 
 export function useVaultWrite() {
+  const { chainId } = useAccount();
+  const { switchChainAsync } = useSwitchChain();
   const { writeContractAsync } = useWriteContract();
   const publicClient = usePublicClient({ chainId: VAULT_CONFIG.chainId });
   const queryClient = useQueryClient();
@@ -37,6 +40,23 @@ export function useVaultWrite() {
       }
 
       setIsPending(true);
+      if (chainId !== baseSepolia.id) {
+        try {
+          await switchChainAsync({ chainId: baseSepolia.id });
+        } catch (switchErr) {
+          const decoded = decodeVaultError(switchErr);
+          pushToast({
+            tone: decoded.isUserRejected ? 'warning' : 'error',
+            title: decoded.isUserRejected ? 'Network switch cancelled' : 'Network switch failed',
+            message: decoded.isUserRejected
+              ? 'Please switch your wallet to Base Sepolia (chain ID 84532) to continue.'
+              : decoded.message,
+          });
+          setIsPending(false);
+          return null;
+        }
+      }
+
       const toastId = pushToast({
         tone: 'pending',
         title: 'Confirm in wallet',
@@ -94,7 +114,7 @@ export function useVaultWrite() {
         setIsPending(false);
       }
     },
-    [publicClient, pushToast, queryClient, updateToast, writeContractAsync],
+    [chainId, publicClient, pushToast, queryClient, switchChainAsync, updateToast, writeContractAsync],
   );
 
   return { executeWrite, isPending };

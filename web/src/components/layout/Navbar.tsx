@@ -111,7 +111,7 @@ export function Navbar({
             type="button"
             onClick={isWrongChain ? onSwitchChain : undefined}
             title={isWrongChain ? 'Click to switch to Base Sepolia' : 'Hardcoded to Base Sepolia testnet'}
-            className="hidden items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium lg:inline-flex"
+            className={`${isWrongChain ? 'inline-flex' : 'hidden lg:inline-flex'} items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium`}
             style={{
               backgroundColor: isWrongChain ? 'var(--status-submitted-bg)' : 'var(--bg-subtle)',
               color: isWrongChain ? 'var(--status-submitted-fg)' : 'var(--text-secondary)',

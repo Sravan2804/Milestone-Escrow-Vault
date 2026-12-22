@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { decodeEventLog, type Address } from 'viem';
+import { baseSepolia } from 'viem/chains';
 import {
   AlertTriangle,
   ArrowRight,
@@ -76,7 +77,7 @@ function makeRow(uid: string): MilestoneRow {
 
 export function CreateEscrowPage() {
   const { address } = useAccount();
-  const { openConnect, isWrongChain, switchToBaseSepolia } = useAppShell();
+  const { openConnect, isWrongChain } = useAppShell();
   const { constants } = useVaultConstants();
   const { executeWrite, isPending } = useVaultWrite();
 
@@ -148,7 +149,6 @@ export function CreateEscrowPage() {
 
   const canSubmit =
     Boolean(address) &&
-    !isWrongChain &&
     validation.valid &&
     !tokenInvalidError &&
     !tokenMetaQuery.isLoading &&
@@ -186,10 +186,6 @@ export function CreateEscrowPage() {
       openConnect();
       return;
     }
-    if (isWrongChain) {
-      switchToBaseSepolia();
-      return;
-    }
     if (!canSubmit) return;
 
     const result = await executeWrite({
@@ -213,7 +209,7 @@ export function CreateEscrowPage() {
               deliveryWindow: m.deliveryWindow,
             })),
           ],
-          chainId: VAULT_CONFIG.chainId,
+          chain: baseSepolia,
         }),
     });
 
@@ -836,7 +832,7 @@ export function CreateEscrowPage() {
 
             <button
               type="submit"
-              disabled={isPending || (Boolean(address) && !isWrongChain && !canSubmit)}
+              disabled={isPending || (Boolean(address) && !canSubmit)}
               className="btn-primary mt-5 flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold"
             >
               {isPending ? (

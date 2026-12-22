@@ -11,6 +11,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import type { Hex } from 'viem';
+import { baseSepolia } from 'viem/chains';
 import { useAccount } from 'wagmi';
 import { EscrowEventLog } from '../components/escrow/EscrowEventLog';
 import { InvitePanel } from '../components/escrow/InvitePanel';
@@ -95,7 +96,7 @@ export function EscrowDetailPage() {
 function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
 
   const { address } = useAccount();
-  const { isWrongChain, switchToBaseSepolia, openWithdraw } = useAppShell();
+  const { isWrongChain, openWithdraw } = useAppShell();
   const { chainNow, confirmedBlockTimestamp, isSynced, resync } = useChainClock();
   const { data, isLoading, isError, refetch, isFetching } = useEscrowDetail(parsedId);
   const { executeWrite, isPending } = useVaultWrite();
@@ -214,16 +215,7 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
     tokenMetaQuery.balance !== undefined &&
     tokenMetaQuery.balance < escrow.totalAmount;
 
-  const ensureChain = (): boolean => {
-    if (isWrongChain) {
-      switchToBaseSepolia();
-      return false;
-    }
-    return true;
-  };
-
   const handleAccept = async () => {
-    if (!ensureChain()) return;
     await executeWrite({
       actionLabel: `Accept Escrow #${escrow.id.toString()}`,
       successTitle: 'Escrow accepted',
@@ -234,13 +226,12 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
           abi: milestoneEscrowVaultAbi,
           functionName: 'acceptEscrow',
           args: [escrow.id],
-          chainId: VAULT_CONFIG.chainId,
+          chain: baseSepolia,
         }),
     });
   };
 
   const handleCancel = async () => {
-    if (!ensureChain()) return;
     const res = await executeWrite({
       actionLabel: `Cancel Escrow #${escrow.id.toString()}`,
       successTitle: 'Escrow cancelled',
@@ -251,14 +242,13 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
           abi: milestoneEscrowVaultAbi,
           functionName: 'cancelEscrow',
           args: [escrow.id],
-          chainId: VAULT_CONFIG.chainId,
+          chain: baseSepolia,
         }),
     });
     if (res) setCancelOpen(false);
   };
 
   const handleApproveToken = async () => {
-    if (!ensureChain()) return;
     await executeWrite({
       actionLabel: `Approve ${totalFormatted} ${tokenMeta.symbol}`,
       successTitle: 'Token allowance approved',
@@ -269,13 +259,12 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
           abi: erc20Abi,
           functionName: 'approve',
           args: [VAULT_CONFIG.contractAddress, escrow.totalAmount],
-          chainId: VAULT_CONFIG.chainId,
+          chain: baseSepolia,
         }),
     });
   };
 
   const handleFund = async () => {
-    if (!ensureChain()) return;
     await executeWrite({
       actionLabel: `Fund Escrow #${escrow.id.toString()}`,
       successTitle: 'Escrow funded',
@@ -287,13 +276,12 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
           functionName: 'fundEscrow',
           args: [escrow.id],
           value: tokenMeta.isNative ? escrow.totalAmount : 0n,
-          chainId: VAULT_CONFIG.chainId,
+          chain: baseSepolia,
         }),
     });
   };
 
   const handleMilestoneAction = (actionId: MilestoneActionId, ms: MilestoneRecord) => {
-    if (!ensureChain()) return;
     switch (actionId) {
       case 'submit':
         setSubmitModalMs(ms);
@@ -319,7 +307,7 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
               abi: milestoneEscrowVaultAbi,
               functionName: 'approveMilestone',
               args: [escrow.id, BigInt(ms.id)],
-              chainId: VAULT_CONFIG.chainId,
+              chain: baseSepolia,
             }),
         });
         return;
@@ -335,7 +323,7 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
               abi: milestoneEscrowVaultAbi,
               functionName: 'claimTimedOutMilestone',
               args: [escrow.id, BigInt(ms.id)],
-              chainId: VAULT_CONFIG.chainId,
+              chain: baseSepolia,
             }),
         });
         return;
@@ -351,7 +339,7 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
               abi: milestoneEscrowVaultAbi,
               functionName: 'refundExpiredMilestone',
               args: [escrow.id, BigInt(ms.id)],
-              chainId: VAULT_CONFIG.chainId,
+              chain: baseSepolia,
             }),
         });
         return;
@@ -359,7 +347,7 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
   };
 
   const handleSubmitDeliverable = async (hash: Hex, localRef?: string) => {
-    if (!submitModalMs || !ensureChain()) return;
+    if (!submitModalMs) return;
     const ms = submitModalMs;
     const res = await executeWrite({
       actionLabel: `Submit Milestone #${ms.id + 1}`,
@@ -372,7 +360,7 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
           abi: milestoneEscrowVaultAbi,
           functionName: 'submitMilestone',
           args: [escrow.id, BigInt(ms.id), hash],
-          chainId: VAULT_CONFIG.chainId,
+          chain: baseSepolia,
         }),
     });
     if (res) {
@@ -385,7 +373,7 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
   };
 
   const handleConfirmDispute = async () => {
-    if (!disputeModalMs || !ensureChain()) return;
+    if (!disputeModalMs) return;
     const ms = disputeModalMs;
     const res = await executeWrite({
       actionLabel: `Raise Dispute on Milestone #${ms.id + 1}`,
@@ -398,14 +386,14 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
           abi: milestoneEscrowVaultAbi,
           functionName: 'raiseDispute',
           args: [escrow.id, BigInt(ms.id)],
-          chainId: VAULT_CONFIG.chainId,
+          chain: baseSepolia,
         }),
     });
     if (res) setDisputeModalMs(null);
   };
 
   const handleResolveDispute = async (providerAmount: bigint) => {
-    if (!resolveModalMs || !ensureChain()) return;
+    if (!resolveModalMs) return;
     const ms = resolveModalMs;
     const res = await executeWrite({
       actionLabel: `Resolve Dispute on Milestone #${ms.id + 1}`,
@@ -418,14 +406,14 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
           abi: milestoneEscrowVaultAbi,
           functionName: 'resolveDispute',
           args: [escrow.id, BigInt(ms.id), providerAmount],
-          chainId: VAULT_CONFIG.chainId,
+          chain: baseSepolia,
         }),
     });
     if (res) setResolveModalMs(null);
   };
 
   const handleClaimStaleDispute = async () => {
-    if (!staleModalMs || !ensureChain()) return;
+    if (!staleModalMs) return;
     const ms = staleModalMs;
     const res = await executeWrite({
       actionLabel: `Claim Stale Dispute on Milestone #${ms.id + 1}`,
@@ -438,7 +426,7 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
           abi: milestoneEscrowVaultAbi,
           functionName: 'claimStaleDispute',
           args: [escrow.id, BigInt(ms.id)],
-          chainId: VAULT_CONFIG.chainId,
+          chain: baseSepolia,
         }),
     });
     if (res) setStaleModalMs(null);
