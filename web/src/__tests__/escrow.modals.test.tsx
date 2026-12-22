@@ -102,4 +102,36 @@ describe('escrow action modals', () => {
     );
     expect(screen.getByLabelText(/IPFS CID/i)).toHaveValue('');
   });
+
+  it('SubmitDeliverableModal preserves typed deliverable URL across parent re-renders with new onClose references', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <SubmitDeliverableModal
+        open
+        milestoneNumber={1}
+        busy={false}
+        onClose={() => undefined}
+        onSubmit={() => undefined}
+      />,
+    );
+
+    const input = screen.getByLabelText(/IPFS CID/i);
+    await user.type(input, 'https://github.com/org/repo/pull/42');
+    expect(input).toHaveValue('https://github.com/org/repo/pull/42');
+
+    // Simulate parent EscrowDetailPage 1s useChainClock re-render passing fresh inline callbacks
+    rerender(
+      <SubmitDeliverableModal
+        open
+        milestoneNumber={1}
+        busy={false}
+        onClose={() => undefined}
+        onSubmit={() => undefined}
+      />,
+    );
+
+    expect(screen.getByLabelText(/IPFS CID/i)).toHaveValue(
+      'https://github.com/org/repo/pull/42',
+    );
+  });
 });
