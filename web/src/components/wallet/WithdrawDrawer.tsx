@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { isAddress, type Address } from 'viem';
 import { baseSepolia } from 'viem/chains';
 import { usePublicClient } from 'wagmi';
@@ -43,9 +43,14 @@ export function WithdrawDrawer({
   const [inputError, setInputError] = useState<string | null>(null);
   const [checkingToken, setCheckingToken] = useState(false);
   const [withdrawingToken, setWithdrawingToken] = useState<string | null>(null);
+  const checkVersionRef = useRef(0);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      checkVersionRef.current += 1;
+      setCheckingToken(false);
+      return;
+    }
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -90,6 +95,7 @@ export function WithdrawDrawer({
             functionName: 'withdraw',
             args: [item.token.address],
             chain: baseSepolia,
+            chainId: baseSepolia.id,
           }),
       });
       if (res) {
@@ -103,7 +109,10 @@ export function WithdrawDrawer({
   const handleCheckToken = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = tokenInput.trim();
+    const reqVersion = ++checkVersionRef.current;
+
     if (!isAddress(trimmed, { strict: false })) {
+      setCheckingToken(false);
       setInputError('Enter a valid 0x ERC-20 token address.');
       return;
     }
@@ -111,17 +120,22 @@ export function WithdrawDrawer({
       setCheckingToken(true);
       try {
         const code = await publicClient.getCode({ address: trimmed as Address });
+        if (reqVersion !== checkVersionRef.current) return;
         if (!code || code === '0x') {
           setInputError('No smart contract found at this address on Base Sepolia.');
           return;
         }
       } catch {
+        if (reqVersion !== checkVersionRef.current) return;
         setInputError('Could not verify contract code on Base Sepolia right now.');
         return;
       } finally {
-        setCheckingToken(false);
+        if (reqVersion === checkVersionRef.current) {
+          setCheckingToken(false);
+        }
       }
     }
+    if (reqVersion !== checkVersionRef.current) return;
     setInputError(null);
     onAddCustomToken(trimmed as Address);
     setTokenInput('');
@@ -293,6 +307,8 @@ export function WithdrawDrawer({
                     type="text"
                     value={tokenInput}
                     onChange={(e) => {
+                      checkVersionRef.current += 1;
+                      setCheckingToken(false);
                       setTokenInput(e.target.value);
                       if (inputError) setInputError(null);
                     }}

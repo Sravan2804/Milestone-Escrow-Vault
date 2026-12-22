@@ -227,6 +227,7 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
           functionName: 'acceptEscrow',
           args: [escrow.id],
           chain: baseSepolia,
+          chainId: baseSepolia.id,
         }),
     });
   };
@@ -243,6 +244,7 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
           functionName: 'cancelEscrow',
           args: [escrow.id],
           chain: baseSepolia,
+          chainId: baseSepolia.id,
         }),
     });
     if (res) setCancelOpen(false);
@@ -260,6 +262,7 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
           functionName: 'approve',
           args: [VAULT_CONFIG.contractAddress, escrow.totalAmount],
           chain: baseSepolia,
+          chainId: baseSepolia.id,
         }),
     });
   };
@@ -277,6 +280,7 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
           args: [escrow.id],
           value: tokenMeta.isNative ? escrow.totalAmount : 0n,
           chain: baseSepolia,
+          chainId: baseSepolia.id,
         }),
     });
   };
@@ -361,6 +365,7 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
           functionName: 'submitMilestone',
           args: [escrow.id, BigInt(ms.id), hash],
           chain: baseSepolia,
+          chainId: baseSepolia.id,
         }),
     });
     if (res) {
@@ -387,6 +392,7 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
           functionName: 'raiseDispute',
           args: [escrow.id, BigInt(ms.id)],
           chain: baseSepolia,
+          chainId: baseSepolia.id,
         }),
     });
     if (res) setDisputeModalMs(null);
@@ -407,6 +413,7 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
           functionName: 'resolveDispute',
           args: [escrow.id, BigInt(ms.id), providerAmount],
           chain: baseSepolia,
+          chainId: baseSepolia.id,
         }),
     });
     if (res) setResolveModalMs(null);
@@ -427,6 +434,7 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
           functionName: 'claimStaleDispute',
           args: [escrow.id, BigInt(ms.id)],
           chain: baseSepolia,
+          chainId: baseSepolia.id,
         }),
     });
     if (res) setStaleModalMs(null);
@@ -620,7 +628,7 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
                   className="btn-primary inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold"
                 >
                   {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-                  {isWrongChain ? 'Switch to Base Sepolia' : 'Accept Escrow'}
+                  {isWrongChain ? 'Switch Network & Accept Escrow' : 'Accept Escrow'}
                 </button>
               </div>
             </div>
@@ -674,7 +682,7 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
                   >
                     {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                     {isWrongChain
-                      ? 'Switch to Base Sepolia'
+                      ? `Switch Network & Approve ${tokenMeta.symbol}`
                       : `Step 1: Approve ${tokenMeta.symbol}`}
                   </button>
                 ) : (
@@ -686,7 +694,9 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
                   >
                     {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                     {isWrongChain
-                      ? 'Switch to Base Sepolia'
+                      ? tokenMeta.isNative
+                        ? `Switch Network & Fund ${totalFormatted} ETH`
+                        : `Switch Network & Fund ${totalFormatted} ${tokenMeta.symbol}`
                       : tokenMeta.isNative
                         ? `Fund ${totalFormatted} ETH`
                         : `Step 2: Fund ${totalFormatted} ${tokenMeta.symbol}`}

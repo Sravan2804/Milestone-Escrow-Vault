@@ -77,7 +77,7 @@ export function GuidePage() {
         >
           <svg
             viewBox="0 0 680 120"
-            className="h-auto w-full"
+            className="h-auto w-full min-w-[540px]"
             role="img"
             aria-label="Escrow lifecycle from Created to Accepted to Funded to Completed, with Cancelled branch before funding"
           >
@@ -113,6 +113,9 @@ export function GuidePage() {
             <text x="320" y="94" fill="var(--text-muted)" fontSize="11">Client can cancel only before funding</text>
           </svg>
         </div>
+        <p className="text-xs sm:hidden" style={{ color: 'var(--text-muted)' }}>
+          Swipe horizontally to view full diagram →
+        </p>
 
         <h2 className="pt-2 text-xl font-semibold" style={{ color: 'var(--text-primary)' }}>
           Milestone lifecycle (once Funded)
@@ -126,7 +129,7 @@ export function GuidePage() {
         >
           <svg
             viewBox="0 0 680 155"
-            className="h-auto w-full"
+            className="h-auto w-full min-w-[540px]"
             role="img"
             aria-label="Milestone lifecycle: Pending leads to Submitted, Expired Refund, or Disputed; Submitted leads to Approved, Timed Out, or Disputed; Disputed leads to Resolved"
           >
@@ -166,6 +169,9 @@ export function GuidePage() {
             <text x="565" y="118" textAnchor="middle" fill="var(--status-settled-fg)" fontSize="13" fontWeight="600">Resolved (zero-dust)</text>
           </svg>
         </div>
+        <p className="text-xs sm:hidden" style={{ color: 'var(--text-muted)' }}>
+          Swipe horizontally to view full diagram →
+        </p>
       </section>
 
       {/* FAQ */}

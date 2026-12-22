@@ -42,25 +42,61 @@ type RawLog = {
   blockNumber?: Hex | null;
 };
 
+function createConcurrencyLimiter(maxConcurrent: number) {
+  let active = 0;
+  const queue: Array<() => void> = [];
+
+  const acquire = () =>
+    new Promise<void>((resolve) => {
+      if (active < maxConcurrent) {
+        active += 1;
+        resolve();
+      } else {
+        queue.push(() => {
+          active += 1;
+          resolve();
+        });
+      }
+    });
+
+  const release = () => {
+    active -= 1;
+    const next = queue.shift();
+    if (next) next();
+  };
+
+  return async function withLimit<T>(fn: () => Promise<T>): Promise<T> {
+    await acquire();
+    try {
+      return await fn();
+    } finally {
+      release();
+    }
+  };
+}
+
 async function fetchLogsChunk(
   publicClient: NonNullable<ReturnType<typeof usePublicClient>>,
   fromBlock: bigint,
   toBlock: bigint,
   escrowTopic: Hex,
+  withLimit: <T>(fn: () => Promise<T>) => Promise<T>,
 ): Promise<RawLog[]> {
   try {
-    const res = await publicClient.request({
-      method: 'eth_getLogs',
-      params: [
-        {
-          address: VAULT_CONFIG.contractAddress,
-          fromBlock: `0x${fromBlock.toString(16)}`,
-          toBlock: `0x${toBlock.toString(16)}`,
-          topics: [null, escrowTopic],
-        },
-      ],
-    });
-    return res as RawLog[];
+    return await withLimit(
+      () =>
+        publicClient.request({
+          method: 'eth_getLogs',
+          params: [
+            {
+              address: VAULT_CONFIG.contractAddress,
+              fromBlock: `0x${fromBlock.toString(16)}`,
+              toBlock: `0x${toBlock.toString(16)}`,
+              topics: [null, escrowTopic],
+            },
+          ],
+        }) as Promise<RawLog[]>,
+    );
   } catch (err) {
     const msg = err instanceof Error ? err.message.toLowerCase() : String(err).toLowerCase();
     const isRangeLimit =
@@ -68,8 +104,8 @@ async function fetchLogsChunk(
     if (isRangeLimit && toBlock > fromBlock) {
       const mid = fromBlock + (toBlock - fromBlock) / 2n;
       const [left, right] = await Promise.all([
-        fetchLogsChunk(publicClient, fromBlock, mid, escrowTopic),
-        fetchLogsChunk(publicClient, mid + 1n, toBlock, escrowTopic),
+        fetchLogsChunk(publicClient, fromBlock, mid, escrowTopic, withLimit),
+        fetchLogsChunk(publicClient, mid + 1n, toBlock, escrowTopic, withLimit),
       ]);
       return [...left, ...right];
     }
@@ -77,30 +113,24 @@ async function fetchLogsChunk(
   }
 }
 
-async function fetchEscrowLogs(
+export async function fetchEscrowLogs(
   publicClient: NonNullable<ReturnType<typeof usePublicClient>>,
   fromBlock: bigint,
   toBlock: bigint,
   escrowTopic: Hex,
 ): Promise<RawLog[]> {
   if (toBlock < fromBlock) return [];
+  const withLimit = createConcurrencyLimiter(LOG_BATCH_CONCURRENCY);
   const ranges: Array<[bigint, bigint]> = [];
   for (let start = fromBlock; start <= toBlock; start += LOG_CHUNK_SIZE) {
     const end = start + LOG_CHUNK_SIZE - 1n < toBlock ? start + LOG_CHUNK_SIZE - 1n : toBlock;
     ranges.push([start, end]);
   }
 
-  const allLogs: RawLog[] = [];
-  for (let i = 0; i < ranges.length; i += LOG_BATCH_CONCURRENCY) {
-    const batch = ranges.slice(i, i + LOG_BATCH_CONCURRENCY);
-    const results = await Promise.all(
-      batch.map(([start, end]) => fetchLogsChunk(publicClient, start, end, escrowTopic)),
-    );
-    for (const chunk of results) {
-      allLogs.push(...chunk);
-    }
-  }
-  return allLogs;
+  const results = await Promise.all(
+    ranges.map(([start, end]) => fetchLogsChunk(publicClient, start, end, escrowTopic, withLimit)),
+  );
+  return results.flat();
 }
 
 export function useEscrowDetail(escrowId: bigint | null) {

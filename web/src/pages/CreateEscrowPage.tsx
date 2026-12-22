@@ -210,6 +210,7 @@ export function CreateEscrowPage() {
             })),
           ],
           chain: baseSepolia,
+          chainId: baseSepolia.id,
         }),
     });
 

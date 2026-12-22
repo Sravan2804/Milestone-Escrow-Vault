@@ -120,4 +120,45 @@ describe('useChainClock request generation guard', () => {
       vi.useRealTimers();
     }
   });
+
+  it('surfaces syncError on repeated failures even when newer polls have already started', async () => {
+    const first = deferred<{ timestamp: bigint }>();
+    const second = deferred<{ timestamp: bigint }>();
+    const third = deferred<{ timestamp: bigint }>();
+
+    getBlockMock
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise)
+      .mockReturnValueOnce(third.promise);
+
+    const { result } = renderHook(() => useChainClock());
+
+    // Start poll #2 while poll #1 is pending, then reject poll #1.
+    act(() => {
+      void result.current.resync();
+    });
+    await act(async () => {
+      first.reject(new Error('rpc timeout 1'));
+      await first.promise.catch(() => undefined);
+    });
+    expect(result.current.syncError).toBe(true);
+
+    // Start poll #3 while poll #2 is pending, then reject poll #2.
+    act(() => {
+      void result.current.resync();
+    });
+    await act(async () => {
+      second.reject(new Error('rpc timeout 2'));
+      await second.promise.catch(() => undefined);
+    });
+    expect(result.current.syncError).toBe(true);
+
+    // Finally poll #3 succeeds -> syncError clears.
+    await act(async () => {
+      third.resolve({ timestamp: 4000n });
+      await third.promise;
+    });
+    expect(result.current.syncError).toBe(false);
+    expect(result.current.confirmedBlockTimestamp).toBe(4000n);
+  });
 });

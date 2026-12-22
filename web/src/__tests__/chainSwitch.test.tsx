@@ -4,13 +4,17 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { baseSepolia } from 'viem/chains';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { WagmiProvider } from 'wagmi';
+import { createConfig, http, WagmiProvider } from 'wagmi';
+import { connect as wagmiConnect, writeContract as wagmiWriteContract } from '@wagmi/core';
+import { injected } from 'wagmi/connectors';
 import { InvitePanel } from '../components/escrow/InvitePanel';
 import { ToastProvider } from '../components/shared/ToastProvider';
 import { ConnectWalletModal } from '../components/wallet/ConnectWalletModal';
 import { WithdrawDrawer } from '../components/wallet/WithdrawDrawer';
-import { NATIVE_ETH_ADDRESS } from '../contracts/config';
+import { NATIVE_ETH_ADDRESS, VAULT_CONFIG } from '../contracts/config';
+import { milestoneEscrowVaultAbi } from '../contracts/milestoneEscrowVaultAbi';
 import { EscrowStatus } from '../contracts/types';
+import { fetchEscrowLogs } from '../hooks/useEscrowDetail';
 import { wagmiConfig } from '../lib/wagmi';
 
 const mockUseAccount = vi.fn();
@@ -269,5 +273,166 @@ describe('Base Sepolia chain enforcement', () => {
       await screen.findByText(/No smart contract found at this address on Base Sepolia/i),
     ).toBeInTheDocument();
     expect(onAddCustomToken).not.toHaveBeenCalled();
+  });
+
+  it('WithdrawDrawer ignores stale getCode responses when input changes and remains retryable after failure', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const onAddCustomToken = vi.fn();
+
+    let resolveFirst!: (val: string) => void;
+    const firstPromise = new Promise<string>((res) => {
+      resolveFirst = res;
+    });
+    mockGetCode
+      .mockReturnValueOnce(firstPromise)
+      .mockRejectedValueOnce(new Error('rpc down'))
+      .mockResolvedValueOnce('0x60806040');
+
+    render(
+      <QueryClientProvider client={qc}>
+        <ToastProvider>
+          <WithdrawDrawer
+            open
+            onClose={vi.fn()}
+            account="0x1111111111111111111111111111111111111111"
+            isWrongChain={false}
+            onSwitchChain={vi.fn()}
+            onOpenConnect={vi.fn()}
+            items={[]}
+            isLoading={false}
+            customTokens={[]}
+            onAddCustomToken={onAddCustomToken}
+          />
+        </ToastProvider>
+      </QueryClientProvider>,
+    );
+
+    const input = screen.getByLabelText(/Check another ERC-20 token/i);
+    await userEvent.type(input, '0x1111111111111111111111111111111111111111');
+    await userEvent.click(screen.getByRole('button', { name: 'Check' }));
+
+    // Edit input while first request is still pending (must remain editable)
+    expect(input).toBeEnabled();
+    await userEvent.clear(input);
+    await userEvent.type(input, '0x036CbD53842c5426634e7929541eC2318f3dCF7e');
+
+    // Outdated response for first address resolves -> must be ignored
+    await act(async () => {
+      resolveFirst('0x60806040');
+      await firstPromise;
+    });
+    expect(onAddCustomToken).not.toHaveBeenCalled();
+
+    // Second check fails with RPC error -> input remains editable & retryable
+    await userEvent.click(screen.getByRole('button', { name: 'Check' }));
+    expect(
+      await screen.findByText(/Could not verify contract code on Base Sepolia right now/i),
+    ).toBeInTheDocument();
+    expect(input).toBeEnabled();
+
+    // Retry with unchanged input succeeds
+    await userEvent.click(screen.getByRole('button', { name: 'Check' }));
+    expect(onAddCustomToken).toHaveBeenCalledWith('0x036CbD53842c5426634e7929541eC2318f3dCF7e');
+  });
+
+  it('fetchEscrowLogs obeys LOG_BATCH_CONCURRENCY across initial and recursive split calls without deadlocking', async () => {
+    let inFlight = 0;
+    let maxInFlight = 0;
+    let totalCalls = 0;
+
+    const fakeClient = {
+      request: vi.fn(async ({ params }: { params: [{ fromBlock: string; toBlock: string }] }) => {
+        totalCalls += 1;
+        inFlight += 1;
+        maxInFlight = Math.max(maxInFlight, inFlight);
+        await new Promise((r) => setTimeout(r, 5));
+        try {
+          const from = BigInt(params[0].fromBlock);
+          const to = BigInt(params[0].toBlock);
+          if (to - from > 20_000n) {
+            throw new Error('-32701: exceed maximum block range');
+          }
+          return [
+            {
+              data: '0x',
+              topics: ['0x01'],
+              transactionHash: `0x${'11'.repeat(32)}`,
+              logIndex: '0x0',
+              blockNumber: `0x${from.toString(16)}`,
+            },
+          ];
+        } finally {
+          inFlight -= 1;
+        }
+      }),
+    };
+
+    // 10 initial chunks of 45,000 blocks each, every chunk triggers recursive splitting
+    const logs = await fetchEscrowLogs(
+      fakeClient as unknown as Parameters<typeof fetchEscrowLogs>[0],
+      0n,
+      449_999n,
+      `0x${'00'.repeat(32)}`,
+    );
+
+    expect(maxInFlight).toBeLessThanOrEqual(8);
+    expect(totalCalls).toBeGreaterThan(10);
+    expect(logs.length).toBeGreaterThan(10);
+  });
+
+  it('real @wagmi/core writeContract with chainId rejects when injected provider switches to wrong chain after initial check', async () => {
+    let activeChainHex = '0x1';
+    const sentTxs: unknown[] = [];
+
+    const stubProvider = {
+      request: vi.fn(async ({ method, params }: { method: string; params?: unknown[] }) => {
+        if (method === 'eth_chainId') return activeChainHex;
+        if (method === 'eth_accounts' || method === 'eth_requestAccounts') {
+          return ['0x1111111111111111111111111111111111111111'];
+        }
+        if (method === 'eth_sendTransaction') {
+          sentTxs.push(params);
+          return `0x${'cc'.repeat(32)}`;
+        }
+        return null;
+      }),
+      on: vi.fn(),
+      removeListener: vi.fn(),
+    };
+
+    const config = createConfig({
+      chains: [baseSepolia],
+      connectors: [injected({ target: { id: 'stub', name: 'Stub', provider: stubProvider as never } })],
+      transports: { [baseSepolia.id]: http('https://base-sepolia-rpc.publicnode.com') },
+      ssr: false,
+    });
+
+    await wagmiConnect(config, { connector: config.connectors[0] });
+
+    // Even if initial UI check passed, provider is on 0x1 when writeContract runs -> must reject before eth_sendTransaction
+    await expect(
+      wagmiWriteContract(config, {
+        address: VAULT_CONFIG.contractAddress,
+        abi: milestoneEscrowVaultAbi,
+        functionName: 'acceptEscrow',
+        args: [0n],
+        chain: baseSepolia,
+        chainId: baseSepolia.id,
+      }),
+    ).rejects.toThrow();
+    expect(sentTxs).toHaveLength(0);
+
+    // When provider is on Base Sepolia (0x14a34), write succeeds
+    activeChainHex = '0x14a34';
+    const hash = await wagmiWriteContract(config, {
+      address: VAULT_CONFIG.contractAddress,
+      abi: milestoneEscrowVaultAbi,
+      functionName: 'acceptEscrow',
+      args: [0n],
+      chain: baseSepolia,
+      chainId: baseSepolia.id,
+    });
+    expect(hash).toBe(`0x${'cc'.repeat(32)}`);
+    expect(sentTxs).toHaveLength(1);
   });
 });

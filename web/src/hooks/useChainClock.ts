@@ -16,6 +16,7 @@ export function useChainClock() {
   const publicClient = usePublicClient({ chainId: VAULT_CONFIG.chainId });
   const offsetSecondsRef = useRef<number>(0);
   const requestGenRef = useRef<number>(0);
+  const lastSuccessGenRef = useRef<number>(0);
   const effectGenRef = useRef<number>(0);
   const confirmedTimestampRef = useRef<bigint | null>(null);
   const [chainNow, setChainNow] = useState<bigint>(() =>
@@ -45,12 +46,15 @@ export function useChainClock() {
       const blockSec = Number(block.timestamp);
       offsetSecondsRef.current = blockSec - localSec;
       confirmedTimestampRef.current = block.timestamp;
+      if (gen > lastSuccessGenRef.current) {
+        lastSuccessGenRef.current = gen;
+      }
       setChainNow(block.timestamp);
       setConfirmedBlockTimestamp(block.timestamp);
       setIsSynced(true);
       setSyncError(false);
     } catch {
-      if (effectGen !== effectGenRef.current || gen !== requestGenRef.current) return;
+      if (effectGen !== effectGenRef.current || lastSuccessGenRef.current > gen) return;
       setSyncError(true);
     }
   }, [publicClient]);
