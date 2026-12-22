@@ -7,7 +7,20 @@ broadcast/
 .env
 .env.*
 
-# IDE / OS / Agent configs
+# IDE / OS / Agent & skill configs
 .DS_Store
 .agent/
 .agents/
+.codex/
+.gemini/
+.impeccable/
+.gsd/
+.github/agents/
+.github/hooks/
+.github/skills/
+adapters/
+scripts/
+GSD-STYLE.md
+PROJECT_RULES.md
+VERSION
+model_capabilities.yaml
