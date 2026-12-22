@@ -74,7 +74,7 @@ export function AddressChip({
       </span>
       {isYou ? (
         <span
-          className="rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+          className="rounded px-1.5 py-0.5 text-[11px] font-medium"
           style={{
             backgroundColor: 'var(--accent-soft)',
             color: 'var(--accent)',

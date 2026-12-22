@@ -452,7 +452,7 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
     : null;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
       {/* Header */}
       <div>
         <Link
@@ -468,8 +468,8 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
               <h1
-                className="font-mono text-2xl font-bold tracking-tight tabular-nums sm:text-3xl"
-                style={{ color: 'var(--text-primary)' }}
+                className="font-mono text-2xl font-medium tabular-nums sm:text-3xl"
+                style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}
               >
                 Escrow #{escrow.id.toString()}
               </h1>
@@ -534,7 +534,7 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
                 decimals={tokenMeta.decimals}
                 symbol={tokenMeta.symbol}
                 maxFrac={6}
-                className="text-lg font-bold"
+                className="text-lg font-medium"
               />
             </div>
 
@@ -730,132 +730,135 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
         </section>
       ) : null}
 
-      {/* Metadata Strip */}
-      <section className="surface-card grid gap-5 rounded-xl p-5 md:grid-cols-2">
-        <div className="space-y-2.5">
-          <h2 className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
-            Participants
-          </h2>
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <span style={{ color: 'var(--text-secondary)' }}>Client</span>
-              <AddressChip
-                address={escrow.client}
-                isYou={role === 'client'}
-              />
+      {/* Two-Column Ledger Workspace */}
+      <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+        {/* Left: Milestone Ledger & On-Chain Activity */}
+        <div className="space-y-6 lg:col-span-8">
+          <section className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-medium" style={{ color: 'var(--text-primary)' }}>
+                Milestones ({escrow.settledCount} / {escrow.milestoneCount} settled)
+              </h2>
+              {role === 'client' || role === 'provider' ? (
+                <button
+                  type="button"
+                  onClick={openWithdraw}
+                  className="text-xs font-medium underline"
+                  style={{ color: 'var(--accent)' }}
+                >
+                  Open Withdraw Drawer
+                </button>
+              ) : null}
             </div>
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <span style={{ color: 'var(--text-secondary)' }}>Provider</span>
-              <AddressChip
-                address={escrow.provider}
-                isYou={role === 'provider'}
-              />
+
+            <div className="space-y-3" key={labelVersion}>
+              {milestones.map((ms) => (
+                <MilestoneCard
+                  key={`${escrow.id.toString()}-${ms.id}`}
+                  escrow={escrow}
+                  milestone={ms}
+                  tokenMeta={tokenMeta}
+                  role={role}
+                  chainNow={chainNow}
+                  confirmedBlockTimestamp={confirmedBlockTimestamp}
+                  outcome={resolvedOutcomes[ms.id]}
+                  busy={isPending}
+                  onAction={handleMilestoneAction}
+                  onDeadlineReached={handleDeadlineReached}
+                />
+              ))}
             </div>
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <span style={{ color: 'var(--text-secondary)' }}>Arbiter</span>
-              <AddressChip
-                address={escrow.arbiter}
-                isYou={role === 'arbiter'}
-              />
-            </div>
-          </div>
+          </section>
+
+          <EscrowEventLog events={events} unavailable={eventsUnavailable} />
         </div>
 
-        <div className="space-y-2.5 md:border-l md:pl-5" style={{ borderColor: 'var(--border-default)' }}>
-          <h2 className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
-            Contract Terms
-          </h2>
-          <dl className="space-y-2 text-xs">
-            <div className="flex items-center justify-between">
-              <dt style={{ color: 'var(--text-secondary)' }}>Review window</dt>
-              <dd className="font-mono font-medium" style={{ color: 'var(--text-primary)' }}>
-                {formatDuration(escrow.reviewWindow)}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt style={{ color: 'var(--text-secondary)' }}>Arbitration window</dt>
-              <dd className="font-mono font-medium" style={{ color: 'var(--text-primary)' }}>
-                {formatDuration(escrow.arbitrationWindow)}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt style={{ color: 'var(--text-secondary)' }}>Funded at</dt>
-              <dd className="font-mono" style={{ color: 'var(--text-primary)' }}>
-                {escrow.fundedAt > 0n ? formatTimestamp(escrow.fundedAt) : 'Not funded yet'}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt style={{ color: 'var(--text-secondary)' }}>Chain clock</dt>
-              <dd className="font-mono" style={{ color: 'var(--text-muted)' }}>
-                {isSynced ? 'Synced to Base Sepolia' : 'Syncing…'}
-              </dd>
-            </div>
-          </dl>
-
-          {escrow.status === EscrowStatus.Funded || escrow.status === EscrowStatus.Completed ? (
-            <div className="pt-2">
-              <div className="mb-1 flex items-center justify-between text-[11px]">
-                <span style={{ color: 'var(--text-secondary)' }}>Remaining locked</span>
-                <TokenAmount
-                  amount={escrow.remainingBalance}
-                  decimals={tokenMeta.decimals}
-                  symbol={tokenMeta.symbol}
-                  maxFrac={6}
-                />
-              </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: 'var(--bg-subtle)' }}>
-                <div
-                  className="h-full rounded-full transition-all"
-                  style={{
-                    width: `${lockedPct}%`,
-                    backgroundColor: 'var(--accent)',
-                  }}
-                />
+        {/* Right: Sticky Contract & Participants Rail */}
+        <aside className="lg:col-span-4">
+          <section
+            className="surface-card sticky top-24 divide-y rounded-xl"
+            style={{ borderColor: 'var(--border-default)' }}
+          >
+            <div className="space-y-3 p-5" style={{ borderColor: 'var(--border-default)' }}>
+              <h2 className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+                Participants
+              </h2>
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span style={{ color: 'var(--text-secondary)' }}>Client</span>
+                  <AddressChip address={escrow.client} isYou={role === 'client'} />
+                </div>
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span style={{ color: 'var(--text-secondary)' }}>Provider</span>
+                  <AddressChip address={escrow.provider} isYou={role === 'provider'} />
+                </div>
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span style={{ color: 'var(--text-secondary)' }}>Arbiter</span>
+                  <AddressChip address={escrow.arbiter} isYou={role === 'arbiter'} />
+                </div>
               </div>
             </div>
-          ) : null}
-        </div>
-      </section>
 
-      {/* Milestones */}
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
-            Milestones ({escrow.settledCount} / {escrow.milestoneCount} settled)
-          </h2>
-          {role === 'client' || role === 'provider' ? (
-            <button
-              type="button"
-              onClick={openWithdraw}
-              className="text-xs font-medium underline"
-              style={{ color: 'var(--accent)' }}
-            >
-              Open Withdraw Drawer
-            </button>
-          ) : null}
-        </div>
+            <div className="space-y-3 p-5" style={{ borderColor: 'var(--border-default)' }}>
+              <h2 className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+                Contract terms
+              </h2>
+              <dl className="space-y-2.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <dt style={{ color: 'var(--text-secondary)' }}>Review window</dt>
+                  <dd className="font-mono font-medium tabular-nums" style={{ color: 'var(--text-primary)' }}>
+                    {formatDuration(escrow.reviewWindow)}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt style={{ color: 'var(--text-secondary)' }}>Arbitration window</dt>
+                  <dd className="font-mono font-medium tabular-nums" style={{ color: 'var(--text-primary)' }}>
+                    {formatDuration(escrow.arbitrationWindow)}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt style={{ color: 'var(--text-secondary)' }}>Funded at</dt>
+                  <dd className="font-mono tabular-nums" style={{ color: 'var(--text-primary)' }}>
+                    {escrow.fundedAt > 0n ? formatTimestamp(escrow.fundedAt) : 'Not funded yet'}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt style={{ color: 'var(--text-secondary)' }}>Chain clock</dt>
+                  <dd className="font-mono" style={{ color: 'var(--text-muted)' }}>
+                    {isSynced ? 'Synced to Base Sepolia' : 'Syncing…'}
+                  </dd>
+                </div>
+              </dl>
 
-        <div className="space-y-3" key={labelVersion}>
-          {milestones.map((ms) => (
-            <MilestoneCard
-              key={`${escrow.id.toString()}-${ms.id}`}
-              escrow={escrow}
-              milestone={ms}
-              tokenMeta={tokenMeta}
-              role={role}
-              chainNow={chainNow}
-              confirmedBlockTimestamp={confirmedBlockTimestamp}
-              outcome={resolvedOutcomes[ms.id]}
-              busy={isPending}
-              onAction={handleMilestoneAction}
-              onDeadlineReached={handleDeadlineReached}
-            />
-          ))}
-        </div>
-      </section>
-
-      {/* On-chain Event Timeline */}
-      <EscrowEventLog events={events} unavailable={eventsUnavailable} />
+              {escrow.status === EscrowStatus.Funded || escrow.status === EscrowStatus.Completed ? (
+                <div className="border-t pt-3" style={{ borderColor: 'var(--border-default)' }}>
+                  <div className="mb-1.5 flex items-center justify-between text-xs">
+                    <span style={{ color: 'var(--text-secondary)' }}>Remaining locked</span>
+                    <TokenAmount
+                      amount={escrow.remainingBalance}
+                      decimals={tokenMeta.decimals}
+                      symbol={tokenMeta.symbol}
+                      maxFrac={6}
+                    />
+                  </div>
+                  <div
+                    className="h-1.5 w-full overflow-hidden rounded"
+                    style={{ backgroundColor: 'var(--bg-subtle)' }}
+                  >
+                    <div
+                      className="h-full rounded transition-[width] duration-300 ease-[var(--ease-ledger)]"
+                      style={{
+                        width: `${lockedPct}%`,
+                        backgroundColor: 'var(--accent)',
+                      }}
+                    />
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          </section>
+        </aside>
+      </div>
 
       {/* Modals & Confirm Dialogs */}
       <SubmitDeliverableModal

@@ -33,7 +33,7 @@ export function NetworkBanner({
           type="button"
           disabled={isSwitching}
           onClick={onSwitchChain}
-          className="rounded-lg px-3.5 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+          className="rounded-md px-3 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
           style={{ backgroundColor: 'var(--status-submitted-dot)' }}
         >
           {isSwitching ? 'Switching…' : 'Switch to Base Sepolia'}

@@ -81,28 +81,28 @@ export function Navbar({
         borderColor: 'var(--border-default)',
       }}
     >
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <Link
             to="/"
-            className="flex shrink-0 items-center gap-2.5 text-sm font-semibold tracking-tight"
+            className="flex shrink-0 items-center gap-2 text-base font-medium tracking-tight"
             style={{ color: 'var(--text-primary)' }}
           >
-            <span
-              className="flex h-8 w-8 items-center justify-center rounded-lg border"
-              style={{
-                backgroundColor: 'var(--accent-soft)',
-                borderColor: 'var(--accent-border)',
-                color: 'var(--accent)',
-              }}
+            <svg
+              viewBox="0 0 24 24"
+              className="h-4.5 w-4.5 shrink-0"
+              style={{ color: 'var(--accent)' }}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              strokeLinejoin="round"
               aria-hidden="true"
             >
-              <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="4" y="10" width="16" height="10" rx="2" />
-                <path d="M8 10V7a4 4 0 0 1 8 0v3" />
-                <circle cx="12" cy="15" r="1.25" fill="currentColor" stroke="none" />
-              </svg>
-            </span>
+              <rect x="4" y="10" width="16" height="10" rx="2" />
+              <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+              <circle cx="12" cy="15" r="1.25" fill="currentColor" stroke="none" />
+            </svg>
             <span className="hidden sm:inline">Milestone Escrow Vault</span>
             <span className="sm:hidden">Escrow Vault</span>
           </Link>
@@ -110,8 +110,8 @@ export function Navbar({
           <button
             type="button"
             onClick={isWrongChain ? onSwitchChain : undefined}
-            title={isWrongChain ? 'Click to switch to Base Sepolia' : 'Hardcoded to Base Sepolia testnet'}
-            className={`${isWrongChain ? 'inline-flex' : 'hidden lg:inline-flex'} items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium`}
+            title={isWrongChain ? 'Click to switch to Base Sepolia' : 'Connected to Base Sepolia testnet'}
+            className={`${isWrongChain ? 'inline-flex' : 'hidden lg:inline-flex'} items-center gap-1.5 rounded px-2 py-1 font-mono text-xs font-medium`}
             style={{
               backgroundColor: isWrongChain ? 'var(--status-submitted-bg)' : 'var(--bg-subtle)',
               color: isWrongChain ? 'var(--status-submitted-fg)' : 'var(--text-secondary)',
@@ -135,7 +135,7 @@ export function Navbar({
             <NavLink
               key={item.to}
               to={item.to}
-              className="rounded-lg px-3 py-1.5 text-sm font-medium transition-colors"
+              className="rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
               style={({ isActive }) => ({
                 backgroundColor: isActive ? 'var(--bg-subtle)' : 'transparent',
                 color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
@@ -151,7 +151,7 @@ export function Navbar({
             <button
               type="button"
               onClick={onOpenWithdraw}
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold tabular-nums transition-opacity hover:opacity-90"
+              className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium tabular-nums transition-opacity hover:opacity-90"
               style={{
                 backgroundColor: 'var(--status-settled-bg)',
                 color: 'var(--status-settled-fg)',

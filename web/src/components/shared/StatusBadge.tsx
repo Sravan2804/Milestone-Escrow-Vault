@@ -51,7 +51,7 @@ function milestoneTone(status: MilestoneStatusValue, outcome?: ResolvedOutcome):
 function BadgePill({ tone, label }: { tone: Tone; label: string }) {
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap"
+      className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs font-medium whitespace-nowrap"
       style={{
         backgroundColor: `var(--status-${tone}-bg)`,
         color: `var(--status-${tone}-fg)`,

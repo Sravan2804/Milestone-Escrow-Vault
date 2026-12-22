@@ -15,14 +15,14 @@ export function Footer() {
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div className="space-y-1">
           <p className="font-medium" style={{ color: 'var(--text-primary)' }}>
-            Milestone Escrow Vault — Non-custodial escrow on Base Sepolia testnet
+            Milestone Escrow Vault — Non-custodial escrow on Base Sepolia
           </p>
           <p style={{ color: 'var(--text-secondary)' }}>
-            No backend or database. Optional titles and notes stay strictly in this browser.
+            Zero backend or database. Optional labels stay in this browser.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4">
+        <div className="flex flex-wrap items-center gap-5">
           <Link to="/guide" className="font-medium underline" style={{ color: 'var(--text-secondary)' }}>
             Guide & FAQ
           </Link>

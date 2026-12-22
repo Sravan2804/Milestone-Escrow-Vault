@@ -7,7 +7,7 @@ export function NotFoundPage() {
       <p className="font-mono text-sm font-semibold" style={{ color: 'var(--accent)' }}>
         404
       </p>
-      <h1 className="mt-2 text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
+      <h1 className="mt-2 text-2xl font-medium" style={{ color: 'var(--text-primary)' }}>
         Page not found
       </h1>
       <p className="mt-2 text-sm" style={{ color: 'var(--text-secondary)' }}>

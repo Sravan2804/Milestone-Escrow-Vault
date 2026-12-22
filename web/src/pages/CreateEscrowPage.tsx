@@ -262,7 +262,7 @@ export function CreateEscrowPage() {
               style={{ color: 'var(--status-settled-dot)' }}
             />
             <div>
-              <h1 className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>
+              <h1 className="text-xl font-medium" style={{ color: 'var(--text-primary)' }}>
                 {createdResult.escrowId !== null
                   ? `Escrow #${createdResult.escrowId.toString()} created`
                   : 'Escrow created'}
@@ -317,8 +317,8 @@ export function CreateEscrowPage() {
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       <div className="max-w-2xl">
         <h1
-          className="text-2xl font-bold tracking-tight sm:text-3xl"
-          style={{ color: 'var(--text-primary)', letterSpacing: '-0.025em' }}
+          className="text-2xl font-medium sm:text-3xl"
+          style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}
         >
           Create Milestone Escrow
         </h1>
@@ -800,7 +800,7 @@ export function CreateEscrowPage() {
                     decimals={effectiveDecimals}
                     symbol={effectiveSymbol}
                     maxFrac={effectiveDecimals}
-                    className="text-base font-bold"
+                    className="text-base font-medium"
                   />
                 </dd>
               </div>

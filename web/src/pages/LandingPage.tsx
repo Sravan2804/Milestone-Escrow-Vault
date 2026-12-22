@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
-  CheckCircle2,
   Clock,
   ExternalLink,
   Scale,
@@ -21,16 +20,30 @@ export function LandingPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6">
       {/* Hero */}
-      <section className="grid gap-10 py-14 lg:grid-cols-12 lg:items-center lg:py-20">
-        <div className="lg:col-span-7">
+      <section className="grid gap-12 py-12 lg:grid-cols-12 lg:items-center lg:py-20">
+        <div className="lg:col-span-6">
+          <div className="mb-4 flex items-center gap-2 font-mono text-xs" style={{ color: 'var(--text-muted)' }}>
+            <span
+              className="rounded px-2 py-1 font-medium"
+              style={{ backgroundColor: 'var(--bg-subtle)', color: 'var(--text-secondary)' }}
+            >
+              Chain 84532 · Base Sepolia
+            </span>
+            <span>Non-custodial settlement</span>
+          </div>
+
           <h1
-            className="text-balance text-3xl font-bold tracking-tight sm:text-5xl"
-            style={{ color: 'var(--text-primary)', letterSpacing: '-0.03em', lineHeight: 1.08 }}
+            className="text-balance text-3xl font-medium sm:text-5xl"
+            style={{
+              color: 'var(--text-primary)',
+              letterSpacing: '-0.025em',
+              lineHeight: 1.06,
+            }}
           >
             Milestone payments locked in code — neither side has to trust first.
           </h1>
           <p
-            className="mt-5 max-w-[60ch] text-base leading-relaxed sm:text-lg"
+            className="mt-5 max-w-[54ch] text-base leading-relaxed"
             style={{ color: 'var(--text-secondary)' }}
           >
             A non-custodial escrow vault on Base Sepolia for native ETH and standard ERC-20 tokens.
@@ -41,14 +54,14 @@ export function LandingPage() {
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
               to="/dashboard"
-              className="btn-primary inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold"
+              className="btn-primary inline-flex h-11 items-center gap-2 rounded-lg px-5 text-sm font-medium"
             >
               Explore Live Vault
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
             </Link>
             <Link
               to="/create"
-              className="btn-secondary inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold"
+              className="btn-secondary inline-flex h-11 items-center gap-2 rounded-lg px-5 text-sm font-medium"
             >
               Create an Escrow
             </Link>
@@ -62,12 +75,22 @@ export function LandingPage() {
           </div>
         </div>
 
-        {/* Live ledger snapshot (single clean surface, hairline rows) */}
-        <div className="surface-card rounded-2xl p-6 lg:col-span-5">
-          <div className="flex items-center justify-between gap-2 pb-4 border-b" style={{ borderColor: 'var(--border-default)' }}>
-            <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-              Live on Base Sepolia
-            </span>
+        {/* Hero Visual Moment: Clearing Ledger Docket */}
+        <div className="surface-card rounded-xl lg:col-span-6">
+          <div
+            className="flex items-center justify-between gap-3 border-b px-5 py-4"
+            style={{ borderColor: 'var(--border-default)' }}
+          >
+            <div className="flex items-center gap-2">
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: 'var(--status-settled-dot)' }}
+                aria-hidden="true"
+              />
+              <span className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+                Vault clearing ledger
+              </span>
+            </div>
             <a
               href={explorerAddressUrl(VAULT_CONFIG.contractAddress)}
               target="_blank"
@@ -76,59 +99,126 @@ export function LandingPage() {
               style={{ color: 'var(--accent)' }}
             >
               {truncateAddress(VAULT_CONFIG.contractAddress, 6, 4)}
-              <ExternalLink className="h-3 w-3" />
+              <ExternalLink className="h-3 w-3" strokeWidth={1.5} />
             </a>
           </div>
 
-          <dl className="divide-y text-sm" style={{ borderColor: 'var(--border-default)' }}>
-            <div className="flex items-center justify-between py-3.5" style={{ borderColor: 'var(--border-default)' }}>
-              <dt style={{ color: 'var(--text-secondary)' }}>Escrows created</dt>
-              <dd className="font-mono font-semibold tabular-nums" style={{ color: 'var(--text-primary)' }}>
+          {/* 3-cell live vault counters */}
+          <dl
+            className="grid grid-cols-3 divide-x border-b"
+            style={{ borderColor: 'var(--border-default)' }}
+          >
+            <div className="px-5 py-4" style={{ borderColor: 'var(--border-default)' }}>
+              <dt className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                Escrows
+              </dt>
+              <dd
+                className="mt-1 font-mono text-xl font-medium tabular-nums"
+                style={{ color: 'var(--text-primary)' }}
+              >
                 {isLoading ? '…' : overview ? overview.totalEscrows.toString() : '—'}
               </dd>
             </div>
-            <div className="flex items-center justify-between py-3.5" style={{ borderColor: 'var(--border-default)' }}>
-              <dt style={{ color: 'var(--text-secondary)' }}>ETH currently locked</dt>
-              <dd className="font-mono font-semibold tabular-nums" style={{ color: 'var(--text-primary)' }}>
+            <div className="px-5 py-4" style={{ borderColor: 'var(--border-default)' }}>
+              <dt className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                Locked ETH
+              </dt>
+              <dd
+                className="mt-1 font-mono text-xl font-medium tabular-nums"
+                style={{ color: 'var(--text-primary)' }}
+              >
                 {isLoading
                   ? '…'
                   : ethTotals
-                    ? `${formatTokenAmount(ethTotals.totalLocked, 18, 4)} ETH`
+                    ? formatTokenAmount(ethTotals.totalLocked, 18, 4)
                     : '—'}
               </dd>
             </div>
-            <div className="flex items-center justify-between py-3.5" style={{ borderColor: 'var(--border-default)' }}>
-              <dt style={{ color: 'var(--text-secondary)' }}>ETH ready to withdraw</dt>
-              <dd className="font-mono font-semibold tabular-nums" style={{ color: 'var(--text-primary)' }}>
+            <div className="px-5 py-4" style={{ borderColor: 'var(--border-default)' }}>
+              <dt className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                Claimable ETH
+              </dt>
+              <dd
+                className="mt-1 font-mono text-xl font-medium tabular-nums"
+                style={{ color: 'var(--accent)' }}
+              >
                 {isLoading
                   ? '…'
                   : ethTotals
-                    ? `${formatTokenAmount(ethTotals.totalClaimable, 18, 4)} ETH`
+                    ? formatTokenAmount(ethTotals.totalClaimable, 18, 4)
                     : '—'}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between py-3.5" style={{ borderColor: 'var(--border-default)' }}>
-              <dt style={{ color: 'var(--text-secondary)' }}>Custody</dt>
-              <dd className="font-medium" style={{ color: 'var(--status-settled-fg)' }}>
-                Smart contract only
               </dd>
             </div>
           </dl>
 
+          {/* Bounded liveness clock schematic */}
+          <div className="space-y-4 px-5 py-5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium" style={{ color: 'var(--text-secondary)' }}>
+                Enforced liveness clocks
+              </span>
+              <span className="font-mono" style={{ color: 'var(--text-muted)' }}>
+                Zero-dust settlement
+              </span>
+            </div>
+
+            <div className="space-y-2">
+              <div
+                className="grid grid-cols-12 gap-1 overflow-hidden rounded p-1"
+                style={{ backgroundColor: 'var(--bg-subtle)' }}
+                aria-hidden="true"
+              >
+                <div
+                  className="col-span-6 rounded-sm px-2 py-1.5 font-mono text-[11px] font-medium"
+                  style={{
+                    backgroundColor: 'var(--bg-surface)',
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  Delivery 1–180d
+                </div>
+                <div
+                  className="col-span-3 rounded-sm px-2 py-1.5 font-mono text-[11px] font-medium"
+                  style={{
+                    backgroundColor: 'var(--status-submitted-bg)',
+                    color: 'var(--status-submitted-fg)',
+                  }}
+                >
+                  Review 1–30d
+                </div>
+                <div
+                  className="col-span-3 rounded-sm px-2 py-1.5 font-mono text-[11px] font-medium"
+                  style={{
+                    backgroundColor: 'var(--accent-soft)',
+                    color: 'var(--accent)',
+                  }}
+                >
+                  Arb 3–30d
+                </div>
+              </div>
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                Missed delivery unlocks client refund; missed review unlocks provider claim; missed arbitration triggers work-aware fallback.
+              </p>
+            </div>
+          </div>
+
           <div
-            className="mt-2 flex items-center justify-between border-t pt-4 text-xs"
-            style={{ borderColor: 'var(--border-default)' }}
+            className="flex items-center justify-between border-t px-5 py-3 text-xs"
+            style={{
+              borderColor: 'var(--border-default)',
+              backgroundColor: 'var(--bg-subtle)',
+            }}
           >
             <span style={{ color: 'var(--text-secondary)' }}>
-              Inspect a completed on-chain lifecycle:
+              Custody: smart contract only (pull-over-push)
             </span>
             <Link
               to="/escrow/0"
-              className="inline-flex items-center gap-1 font-semibold underline"
+              className="inline-flex items-center gap-1 font-medium underline"
               style={{ color: 'var(--accent)' }}
             >
               View Escrow #0
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
             </Link>
           </div>
         </div>
@@ -137,7 +227,7 @@ export function LandingPage() {
       {/* 4-Step Flow */}
       <section className="border-t py-14" style={{ borderColor: 'var(--border-default)' }}>
         <div className="max-w-2xl">
-          <h2 className="text-2xl font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
+          <h2 className="text-2xl font-medium tracking-tight" style={{ color: 'var(--text-primary)' }}>
             How an escrow moves from agreement to payout
           </h2>
           <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
@@ -145,28 +235,31 @@ export function LandingPage() {
           </p>
         </div>
 
-        <ol className="mt-8 divide-y border-y lg:grid lg:grid-cols-4 lg:divide-x lg:divide-y-0" style={{ borderColor: 'var(--border-default)' }}>
+        <ol
+          className="mt-8 divide-y border-y lg:grid lg:grid-cols-4 lg:divide-x lg:divide-y-0"
+          style={{ borderColor: 'var(--border-default)' }}
+        >
           {[
             {
-              step: '1',
+              step: '01',
               title: 'Client proposes terms',
               actor: 'Client',
               body: 'Sets milestone amounts, delivery deadlines, review window, arbitration window, and three distinct wallets. Nothing is locked yet.',
             },
             {
-              step: '2',
+              step: '02',
               title: 'Provider accepts',
               actor: 'Provider',
               body: 'Reviews every milestone amount and deadline, then explicitly signs Accept Escrow on-chain before funding is allowed.',
             },
             {
-              step: '3',
+              step: '03',
               title: 'Client funds vault',
               actor: 'Client',
               body: 'Locks the exact ETH or standard ERC-20 total in the smart contract. Delivery countdowns start immediately at funding.',
             },
             {
-              step: '4',
+              step: '04',
               title: 'Approve & withdraw',
               actor: 'Client / Provider',
               body: 'Provider submits proof of delivery. Approved or timed-out payouts move into your withdrawable balance to claim anytime.',
@@ -179,13 +272,13 @@ export function LandingPage() {
             >
               <div className="flex items-center justify-between gap-2">
                 <span
-                  className="font-mono text-xs font-semibold tabular-nums"
+                  className="font-mono text-xs font-medium tabular-nums"
                   style={{ color: 'var(--accent)' }}
                 >
-                  Step {item.step}
+                  {item.step}
                 </span>
                 <span
-                  className="rounded-full px-2 py-0.5 text-[11px] font-medium"
+                  className="rounded px-2 py-0.5 font-mono text-[11px]"
                   style={{
                     backgroundColor: 'var(--bg-subtle)',
                     color: 'var(--text-secondary)',
@@ -194,7 +287,7 @@ export function LandingPage() {
                   {item.actor}
                 </span>
               </div>
-              <h3 className="mt-3 text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
+              <h3 className="mt-3 text-base font-medium" style={{ color: 'var(--text-primary)' }}>
                 {item.title}
               </h3>
               <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
@@ -208,7 +301,7 @@ export function LandingPage() {
       {/* Role Protections */}
       <section className="py-14">
         <div className="max-w-2xl">
-          <h2 className="text-2xl font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
+          <h2 className="text-2xl font-medium tracking-tight" style={{ color: 'var(--text-primary)' }}>
             Built-in protections for every role
           </h2>
           <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
@@ -217,68 +310,62 @@ export function LandingPage() {
         </div>
 
         <div className="mt-8 grid gap-8 md:grid-cols-3">
-          <div>
-            <div className="flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-              <ShieldCheck className="h-4.5 w-4.5" style={{ color: 'var(--accent)' }} />
-              <h3 className="text-base font-semibold">For Clients</h3>
-            </div>
-            <ul className="mt-3 space-y-2.5 text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-              <li className="flex gap-2">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--status-settled-dot)' }} />
-                <span>Cancel anytime before funding if plans change.</span>
-              </li>
-              <li className="flex gap-2">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--status-settled-dot)' }} />
-                <span>Refund any milestone automatically if the provider misses the delivery deadline.</span>
-              </li>
-              <li className="flex gap-2">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--status-settled-dot)' }} />
-                <span>Raise a dispute during the review window if delivered work is incomplete.</span>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <div className="flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-              <Clock className="h-4.5 w-4.5" style={{ color: 'var(--accent)' }} />
-              <h3 className="text-base font-semibold">For Providers</h3>
-            </div>
-            <ul className="mt-3 space-y-2.5 text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-              <li className="flex gap-2">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--status-settled-dot)' }} />
-                <span>Funds are visibly locked on-chain before you start building.</span>
-              </li>
-              <li className="flex gap-2">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--status-settled-dot)' }} />
-                <span>Explicit consent prevents unilateral deadline or arbiter changes.</span>
-              </li>
-              <li className="flex gap-2">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--status-settled-dot)' }} />
-                <span>Claim payment automatically if the client ignores your submission past the review window.</span>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <div className="flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-              <Scale className="h-4.5 w-4.5" style={{ color: 'var(--accent)' }} />
-              <h3 className="text-base font-semibold">For Arbiters</h3>
-            </div>
-            <ul className="mt-3 space-y-2.5 text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-              <li className="flex gap-2">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--status-settled-dot)' }} />
-                <span>Only step in if a dispute is raised—never touch normal happy-path escrows.</span>
-              </li>
-              <li className="flex gap-2">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--status-settled-dot)' }} />
-                <span>Split disputed milestones from 0% to 100% with exact zero-dust math.</span>
-              </li>
-              <li className="flex gap-2">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--status-settled-dot)' }} />
-                <span>If an arbiter is unreachable past the window, a deterministic fallback prevents lockup.</span>
-              </li>
-            </ul>
-          </div>
+          {[
+            {
+              icon: ShieldCheck,
+              role: 'For Clients',
+              rules: [
+                'Cancel anytime before funding if plans change.',
+                'Refund any milestone automatically if the provider misses the delivery deadline.',
+                'Raise a dispute during the review window if delivered work is incomplete.',
+              ],
+            },
+            {
+              icon: Clock,
+              role: 'For Providers',
+              rules: [
+                'Funds are visibly locked on-chain before you start building.',
+                'Explicit consent prevents unilateral deadline or arbiter changes.',
+                'Claim payment automatically if the client ignores your submission past the review window.',
+              ],
+            },
+            {
+              icon: Scale,
+              role: 'For Arbiters',
+              rules: [
+                'Only step in if a dispute is raised—never touch normal happy-path escrows.',
+                'Split disputed milestones from 0% to 100% with exact zero-dust math.',
+                'If an arbiter is unreachable past the window, a deterministic fallback prevents lockup.',
+              ],
+            },
+          ].map((col) => {
+            const Icon = col.icon;
+            return (
+              <div
+                key={col.role}
+                className="border-t pt-5"
+                style={{ borderColor: 'var(--border-strong)' }}
+              >
+                <div className="flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+                  <Icon className="h-4 w-4" style={{ color: 'var(--accent)' }} strokeWidth={1.5} />
+                  <h3 className="text-base font-medium">{col.role}</h3>
+                </div>
+                <ol className="mt-4 space-y-3 text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                  {col.rules.map((rule, idx) => (
+                    <li key={rule} className="flex gap-3">
+                      <span
+                        className="mt-0.5 shrink-0 font-mono text-xs tabular-nums"
+                        style={{ color: 'var(--text-muted)' }}
+                      >
+                        0{idx + 1}
+                      </span>
+                      <span>{rule}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            );
+          })}
         </div>
       </section>
 
@@ -287,8 +374,8 @@ export function LandingPage() {
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-xl">
             <div className="flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-              <Wallet className="h-4.5 w-4.5" style={{ color: 'var(--status-settled-dot)' }} />
-              <h2 className="text-xl font-semibold tracking-tight">
+              <Wallet className="h-4 w-4" style={{ color: 'var(--accent)' }} strokeWidth={1.5} />
+              <h2 className="text-xl font-medium tracking-tight">
                 Ready to inspect or start an escrow?
               </h2>
             </div>
@@ -299,13 +386,13 @@ export function LandingPage() {
           <div className="flex flex-wrap gap-3">
             <Link
               to="/dashboard"
-              className="btn-secondary rounded-lg px-4 py-2.5 text-sm font-semibold"
+              className="btn-secondary rounded-lg px-4 py-2.5 text-sm font-medium"
             >
               Open Dashboard
             </Link>
             <Link
               to="/create"
-              className="btn-primary rounded-lg px-4 py-2.5 text-sm font-semibold"
+              className="btn-primary rounded-lg px-4 py-2.5 text-sm font-medium"
             >
               Create Escrow
             </Link>

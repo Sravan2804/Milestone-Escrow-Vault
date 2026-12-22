@@ -50,8 +50,8 @@ export function GuidePage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
       <h1
-        className="text-3xl font-bold tracking-tight"
-        style={{ color: 'var(--text-primary)', letterSpacing: '-0.025em' }}
+        className="text-3xl font-medium"
+        style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}
       >
         How Milestone Escrow Vault Works
       </h1>

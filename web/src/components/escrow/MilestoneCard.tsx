@@ -106,9 +106,9 @@ export function MilestoneCard({
     <article className="surface-card rounded-xl p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <h3
-              className="text-sm font-semibold sm:text-base"
+              className="text-sm font-medium sm:text-base"
               style={{ color: 'var(--text-primary)' }}
             >
               Milestone #{milestone.id + 1}
@@ -132,7 +132,7 @@ export function MilestoneCard({
               className="rounded p-1 transition-colors hover:bg-[var(--bg-subtle)]"
               style={{ color: 'var(--text-muted)' }}
             >
-              <Pencil className="h-3.5 w-3.5" />
+              <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
             </button>
           </div>
           <p className="mt-1 text-xs" style={{ color: 'var(--text-muted)' }}>
@@ -146,7 +146,7 @@ export function MilestoneCard({
           decimals={tokenMeta.decimals}
           symbol={tokenMeta.symbol}
           maxFrac={6}
-          className="text-base font-bold sm:text-lg"
+          className="text-base font-medium sm:text-lg"
         />
       </div>
 

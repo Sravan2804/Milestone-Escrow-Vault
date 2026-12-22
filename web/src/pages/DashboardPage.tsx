@@ -99,8 +99,8 @@ export function DashboardPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1
-            className="text-2xl font-bold tracking-tight sm:text-3xl"
-            style={{ color: 'var(--text-primary)', letterSpacing: '-0.025em' }}
+            className="text-2xl font-medium sm:text-3xl"
+            style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}
           >
             Vault Dashboard
           </h1>
@@ -228,17 +228,21 @@ export function DashboardPage() {
         </div>
       ) : null}
 
-      {/* Vault Stats */}
-      <section className="mt-6 grid gap-4 md:grid-cols-3" aria-label="Vault totals">
-        <div className="surface-card rounded-xl p-5">
-          <p className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+      {/* Compact Vault Summary Strip */}
+      <section
+        className="surface-card mt-6 grid divide-y rounded-xl md:grid-cols-3 md:divide-x md:divide-y-0"
+        style={{ borderColor: 'var(--border-default)' }}
+        aria-label="Vault totals"
+      >
+        <div className="px-5 py-4" style={{ borderColor: 'var(--border-default)' }}>
+          <p className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
             Total Escrows
           </p>
           {isLoading ? (
-            <Skeleton className="mt-2 h-8 w-20" />
+            <Skeleton className="mt-2 h-7 w-16" />
           ) : (
             <p
-              className="mt-1.5 font-mono text-2xl font-semibold tabular-nums"
+              className="mt-1 font-mono text-2xl font-medium tabular-nums"
               style={{ color: 'var(--text-primary)' }}
             >
               {overview ? overview.totalEscrows.toString() : '—'}
@@ -246,18 +250,18 @@ export function DashboardPage() {
           )}
         </div>
 
-        <div className="surface-card rounded-xl p-5">
-          <p className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+        <div className="px-5 py-4" style={{ borderColor: 'var(--border-default)' }}>
+          <p className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
             Total Locked (Active Escrows)
           </p>
           {isLoading ? (
-            <Skeleton className="mt-2 h-8 w-36" />
+            <Skeleton className="mt-2 h-7 w-32" />
           ) : totals.length === 0 ? (
-            <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums" style={{ color: 'var(--text-primary)' }}>
+            <p className="mt-1 font-mono text-2xl font-medium tabular-nums" style={{ color: 'var(--text-primary)' }}>
               —
             </p>
           ) : (
-            <div className="mt-1.5 space-y-1">
+            <div className="mt-1 space-y-1">
               {totals
                 .filter((t) => t.token.isNative || t.totalLocked > 0n)
                 .map((t) => (
@@ -269,7 +273,7 @@ export function DashboardPage() {
                     maxFrac={4}
                     className={
                       t.token.isNative
-                        ? 'block text-xl font-semibold'
+                        ? 'block text-2xl font-medium'
                         : 'block text-sm font-medium'
                     }
                   />
@@ -278,18 +282,18 @@ export function DashboardPage() {
           )}
         </div>
 
-        <div className="surface-card rounded-xl p-5">
-          <p className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+        <div className="px-5 py-4" style={{ borderColor: 'var(--border-default)' }}>
+          <p className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
             Total Ready to Withdraw (All Users)
           </p>
           {isLoading ? (
-            <Skeleton className="mt-2 h-8 w-36" />
+            <Skeleton className="mt-2 h-7 w-32" />
           ) : totals.length === 0 ? (
-            <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums" style={{ color: 'var(--text-primary)' }}>
+            <p className="mt-1 font-mono text-2xl font-medium tabular-nums" style={{ color: 'var(--text-primary)' }}>
               —
             </p>
           ) : (
-            <div className="mt-1.5 space-y-1">
+            <div className="mt-1 space-y-1">
               {totals
                 .filter((t) => t.token.isNative || t.totalClaimable > 0n)
                 .map((t) => (
@@ -301,7 +305,7 @@ export function DashboardPage() {
                     maxFrac={4}
                     className={
                       t.token.isNative
-                        ? 'block text-xl font-semibold'
+                        ? 'block text-2xl font-medium'
                         : 'block text-sm font-medium'
                     }
                   />
@@ -362,7 +366,7 @@ export function DashboardPage() {
                       setStatusFilter(st);
                       setPage(0);
                     }}
-                    className="rounded-full px-2.5 py-1 text-xs font-medium transition-colors"
+                    className="rounded px-2.5 py-1 text-xs font-medium transition-colors"
                     style={{
                       backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
                       color: active ? 'var(--accent)' : 'var(--text-secondary)',
@@ -530,7 +534,7 @@ export function DashboardPage() {
                                 style={{ backgroundColor: 'var(--bg-subtle)' }}
                               >
                                 <div
-                                  className="h-full rounded-full transition-all"
+                                  className="h-full rounded-full transition-[width] duration-300 ease-[var(--ease-ledger)]"
                                   style={{
                                     width: `${pct}%`,
                                     backgroundColor: 'var(--status-settled-dot)',

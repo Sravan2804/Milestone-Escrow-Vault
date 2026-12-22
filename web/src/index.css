@@ -4,101 +4,110 @@
 
 :root {
   color-scheme: light;
-  --bg-canvas: #f6f7f9;
-  --bg-surface: #ffffff;
-  --bg-subtle: #eef1f5;
+  --ease-ledger: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Warm archival stone & clearing-ledger ink */
+  --bg-canvas: #f4f1ea;
+  --bg-surface: #fcfbf8;
+  --bg-subtle: #eae5dc;
   --bg-elevated: #ffffff;
-  --border-default: #dde2ea;
-  --border-strong: #c3ccd9;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --accent: #1d4ed8;
-  --accent-hover: #1e40af;
-  --accent-soft: #eff6ff;
+  --border-default: rgba(24, 24, 27, 0.09);
+  --border-strong: rgba(24, 24, 27, 0.18);
+
+  --text-primary: #18181b;
+  --text-secondary: #52504a;
+  --text-muted: #6b675f;
+
+  /* Deep clearing emerald-teal (WCAG >= 4.5:1 on light surfaces & with white text) */
+  --accent: #0f5c4e;
+  --accent-hover: #0b483d;
+  --accent-soft: rgba(15, 92, 78, 0.09);
   --accent-text: #ffffff;
-  --accent-border: #bfdbfe;
+  --accent-border: rgba(15, 92, 78, 0.24);
 
-  --status-created-fg: #334155;
-  --status-created-bg: #f1f5f9;
-  --status-created-dot: #64748b;
+  --status-created-fg: #3f3d38;
+  --status-created-bg: #ebe6dd;
+  --status-created-dot: #6b675f;
 
-  --status-accepted-fg: #3730a3;
-  --status-accepted-bg: #eef2ff;
-  --status-accepted-dot: #6366f1;
+  --status-accepted-fg: #1e40af;
+  --status-accepted-bg: #e8effc;
+  --status-accepted-dot: #3b6fd8;
 
-  --status-funded-fg: #1d4ed8;
-  --status-funded-bg: #eff6ff;
-  --status-funded-dot: #2563eb;
+  --status-funded-fg: #0f5c4e;
+  --status-funded-bg: #e3f1ed;
+  --status-funded-dot: #0f5c4e;
 
-  --status-submitted-fg: #92400e;
-  --status-submitted-bg: #fffbeb;
-  --status-submitted-dot: #d97706;
+  --status-submitted-fg: #854d0e;
+  --status-submitted-bg: #f8eed8;
+  --status-submitted-dot: #b45309;
 
   --status-disputed-fg: #991b1b;
-  --status-disputed-bg: #fef2f2;
-  --status-disputed-dot: #dc2626;
+  --status-disputed-bg: #fae6e6;
+  --status-disputed-dot: #b91c1c;
 
-  --status-settled-fg: #065f46;
-  --status-settled-bg: #ecfdf5;
-  --status-settled-dot: #059669;
+  --status-settled-fg: #0d5742;
+  --status-settled-bg: #e1f2eb;
+  --status-settled-dot: #107958;
 
-  --status-cancelled-fg: #52525b;
-  --status-cancelled-bg: #f4f4f5;
-  --status-cancelled-dot: #71717a;
+  --status-cancelled-fg: #57534e;
+  --status-cancelled-bg: #e7e5e0;
+  --status-cancelled-dot: #78716c;
 
-  --shadow-sm: 0 1px 2px 0 rgb(15 23 42 / 0.04);
-  --shadow-md: 0 8px 24px -8px rgb(15 23 42 / 0.12), 0 2px 6px -2px rgb(15 23 42 / 0.06);
+  --shadow-sm: 0 1px 2px 0 rgba(24, 24, 27, 0.04);
+  --shadow-md: 0 8px 24px -6px rgba(24, 24, 27, 0.10), 0 2px 6px -2px rgba(24, 24, 27, 0.05);
 }
 
 :root[data-theme="dark"],
 .dark {
   color-scheme: dark;
-  --bg-canvas: #0b0e14;
-  --bg-surface: #131822;
-  --bg-subtle: #1a2230;
-  --bg-elevated: #161c28;
-  --border-default: #1f2937;
-  --border-strong: #334155;
-  --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-muted: #7c8ba1;
-  --accent: #2563eb;
-  --accent-hover: #3b82f6;
-  --accent-soft: #172554;
-  --accent-text: #ffffff;
-  --accent-border: #1e40af;
 
-  --status-created-fg: #cbd5e1;
-  --status-created-bg: #1e293b;
-  --status-created-dot: #64748b;
+  --bg-canvas: #0d0f12;
+  --bg-surface: #14171c;
+  --bg-subtle: #1c2028;
+  --bg-elevated: #181c23;
+  --border-default: rgba(238, 240, 243, 0.09);
+  --border-strong: rgba(238, 240, 243, 0.18);
 
-  --status-accepted-fg: #c7d2fe;
-  --status-accepted-bg: #1e1b4b;
-  --status-accepted-dot: #818cf8;
+  --text-primary: #eef0f3;
+  --text-secondary: #a6abb4;
+  --text-muted: #828894;
 
-  --status-funded-fg: #93c5fd;
-  --status-funded-bg: #172554;
-  --status-funded-dot: #3b82f6;
+  --accent: #2dd4bf;
+  --accent-hover: #5eead4;
+  --accent-soft: rgba(45, 212, 191, 0.12);
+  --accent-text: #07221d;
+  --accent-border: rgba(45, 212, 191, 0.28);
+
+  --status-created-fg: #cbd0d8;
+  --status-created-bg: #20252e;
+  --status-created-dot: #828894;
+
+  --status-accepted-fg: #93c5fd;
+  --status-accepted-bg: #17243d;
+  --status-accepted-dot: #60a5fa;
+
+  --status-funded-fg: #5eead4;
+  --status-funded-bg: #112b28;
+  --status-funded-dot: #2dd4bf;
 
   --status-submitted-fg: #fcd34d;
-  --status-submitted-bg: #3b2307;
+  --status-submitted-bg: #2e220d;
   --status-submitted-dot: #f59e0b;
 
   --status-disputed-fg: #fca5a5;
-  --status-disputed-bg: #3f1215;
+  --status-disputed-bg: #361618;
   --status-disputed-dot: #ef4444;
 
   --status-settled-fg: #6ee7b7;
-  --status-settled-bg: #052e22;
-  --status-settled-dot: #10b981;
+  --status-settled-bg: #0f2c22;
+  --status-settled-dot: #34d399;
 
-  --status-cancelled-fg: #a1a1aa;
-  --status-cancelled-bg: #1f242e;
+  --status-cancelled-fg: #9ca3af;
+  --status-cancelled-bg: #1e222a;
   --status-cancelled-dot: #6b7280;
 
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.28);
-  --shadow-md: 0 12px 32px -8px rgb(0 0 0 / 0.55), 0 4px 10px -2px rgb(0 0 0 / 0.35);
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 12px 32px -8px rgba(0, 0, 0, 0.55), 0 4px 10px -2px rgba(0, 0, 0, 0.35);
 }
 
 @theme inline {
@@ -162,11 +171,15 @@
     background-color: var(--accent);
     color: var(--accent-text);
     border: 1px solid transparent;
-    transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1), opacity 150ms ease;
+    transition: background-color 160ms var(--ease-ledger), opacity 160ms var(--ease-ledger), transform 120ms var(--ease-ledger);
   }
 
   .btn-primary:hover:not(:disabled) {
     background-color: var(--accent-hover);
+  }
+
+  .btn-primary:active:not(:disabled) {
+    transform: scale(0.98);
   }
 
   .btn-primary:disabled {
@@ -177,12 +190,16 @@
     background-color: var(--bg-surface);
     color: var(--text-primary);
     border: 1px solid var(--border-default);
-    transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1), border-color 150ms ease;
+    transition: background-color 160ms var(--ease-ledger), border-color 160ms var(--ease-ledger), transform 120ms var(--ease-ledger);
   }
 
   .btn-secondary:hover:not(:disabled) {
     background-color: var(--bg-subtle);
     border-color: var(--border-strong);
+  }
+
+  .btn-secondary:active:not(:disabled) {
+    transform: scale(0.98);
   }
 
   .btn-secondary:disabled {
@@ -193,12 +210,16 @@
     background-color: transparent;
     color: var(--status-disputed-fg);
     border: 1px solid color-mix(in srgb, var(--status-disputed-dot) 45%, transparent);
-    transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1), border-color 150ms ease;
+    transition: background-color 160ms var(--ease-ledger), border-color 160ms var(--ease-ledger), transform 120ms var(--ease-ledger);
   }
 
   .btn-danger-outline:hover:not(:disabled) {
     background-color: var(--status-disputed-bg);
     border-color: var(--status-disputed-dot);
+  }
+
+  .btn-danger-outline:active:not(:disabled) {
+    transform: scale(0.98);
   }
 
   .btn-danger-outline:disabled {
@@ -211,10 +232,10 @@
     border: 1px solid var(--border-default);
     background-color: var(--bg-surface);
     color: var(--text-primary);
-    padding: 0.5625rem 0.75rem;
+    padding: 0.5rem 0.75rem;
     font-size: 0.875rem;
     line-height: 1.25rem;
-    transition: border-color 150ms ease, box-shadow 150ms ease;
+    transition: border-color 160ms var(--ease-ledger), box-shadow 160ms var(--ease-ledger);
   }
 
   .field-input::placeholder {
@@ -228,7 +249,7 @@
   .field-input:focus {
     outline: none;
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
   }
 
   .field-input:disabled {
@@ -248,12 +269,11 @@
   }
 }
 
-/* Range slider styling for arbitration split */
 input[type="range"].split-slider {
   -webkit-appearance: none;
   appearance: none;
   height: 6px;
-  border-radius: 9999px;
+  border-radius: 4px;
   background: var(--bg-subtle);
   border: 1px solid var(--border-default);
 }
@@ -263,19 +283,19 @@ input[type="range"].split-slider::-webkit-slider-thumb {
   appearance: none;
   width: 20px;
   height: 20px;
-  border-radius: 9999px;
+  border-radius: 4px;
   background: var(--accent);
   border: 2px solid var(--bg-surface);
-  box-shadow: 0 1px 4px rgb(15 23 42 / 0.28);
+  box-shadow: 0 1px 4px rgba(24, 24, 27, 0.25);
   cursor: pointer;
 }
 
 input[type="range"].split-slider::-moz-range-thumb {
   width: 20px;
   height: 20px;
-  border-radius: 9999px;
+  border-radius: 4px;
   background: var(--accent);
   border: 2px solid var(--bg-surface);
-  box-shadow: 0 1px 4px rgb(15 23 42 / 0.28);
+  box-shadow: 0 1px 4px rgba(24, 24, 27, 0.25);
   cursor: pointer;
 }

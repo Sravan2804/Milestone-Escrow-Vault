@@ -39,20 +39,20 @@ export function LifecycleStepper({
               >
                 <div className="flex items-center gap-2">
                   <span
-                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded font-mono text-xs font-medium tabular-nums"
                     style={{
                       backgroundColor: done
                         ? 'var(--status-settled-dot)'
                         : current
                           ? 'var(--accent)'
                           : 'var(--bg-subtle)',
-                      color: done || current ? '#ffffff' : 'var(--text-muted)',
+                      color: done || current ? 'var(--accent-text)' : 'var(--text-muted)',
                     }}
                   >
-                    {done ? <Check className="h-3.5 w-3.5" /> : idx + 1}
+                    {done ? <Check className="h-3.5 w-3.5" strokeWidth={1.75} /> : idx + 1}
                   </span>
                   <span
-                    className="text-xs font-semibold whitespace-nowrap sm:text-sm"
+                    className="text-xs font-medium whitespace-nowrap sm:text-sm"
                     style={{
                       color: current || done ? 'var(--text-primary)' : 'var(--text-muted)',
                     }}
