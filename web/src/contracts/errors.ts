@@ -238,3 +238,18 @@ export function decodeVaultError(error: unknown): DecodedVaultError {
     isUserRejected: false,
   };
 }
+
+export function formatSwitchChainError(error: unknown): {
+  tone: 'warning' | 'error';
+  title: string;
+  message: string;
+} {
+  const decoded = decodeVaultError(error);
+  return {
+    tone: decoded.isUserRejected ? 'warning' : 'error',
+    title: decoded.isUserRejected ? 'Network switch cancelled' : 'Network switch failed',
+    message: decoded.isUserRejected
+      ? 'Please switch your wallet to Base Sepolia (chain ID 84532) to continue.'
+      : decoded.message,
+  };
+}

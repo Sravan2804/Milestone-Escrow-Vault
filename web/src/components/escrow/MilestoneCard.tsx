@@ -163,16 +163,22 @@ export function MilestoneCard({
             Saved on this device only — not stored on-chain or shared with other wallets.
           </p>
           <input
+            id={`ms-local-title-${milestone.id}`}
+            name={`milestoneTitle-${milestone.id}`}
             type="text"
             value={draftTitle}
             onChange={(e) => setDraftTitle(e.target.value)}
             placeholder="Milestone name"
+            aria-label={`Milestone ${milestone.id + 1} local name`}
             className="field-input text-xs"
           />
           <textarea
+            id={`ms-local-note-${milestone.id}`}
+            name={`milestoneNote-${milestone.id}`}
             value={draftNote}
             onChange={(e) => setDraftNote(e.target.value)}
             placeholder="Private note (optional)"
+            aria-label={`Milestone ${milestone.id + 1} private note`}
             rows={2}
             className="field-input text-xs"
           />

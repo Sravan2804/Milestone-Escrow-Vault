@@ -28,7 +28,7 @@ export function LifecycleStepper({
           <span>Escrow cancelled before funding — no funds were locked.</span>
         </div>
       ) : (
-        <ol className="flex flex-wrap items-center gap-y-3 sm:flex-nowrap">
+        <ol className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-nowrap sm:items-center sm:gap-x-0">
           {STEPS.map((step, idx) => {
             const done = status > step.status || status === EscrowStatus.Completed;
             const current = status === step.status && status !== EscrowStatus.Completed;

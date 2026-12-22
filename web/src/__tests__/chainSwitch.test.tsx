@@ -5,7 +5,12 @@ import { MemoryRouter } from 'react-router-dom';
 import { baseSepolia } from 'viem/chains';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { WagmiProvider } from 'wagmi';
+import { InvitePanel } from '../components/escrow/InvitePanel';
 import { ToastProvider } from '../components/shared/ToastProvider';
+import { ConnectWalletModal } from '../components/wallet/ConnectWalletModal';
+import { WithdrawDrawer } from '../components/wallet/WithdrawDrawer';
+import { NATIVE_ETH_ADDRESS } from '../contracts/config';
+import { EscrowStatus } from '../contracts/types';
 import { wagmiConfig } from '../lib/wagmi';
 
 const mockUseAccount = vi.fn();
@@ -13,12 +18,16 @@ const mockSwitchChainAsync = vi.fn();
 const mockSwitchChain = vi.fn();
 const mockWriteContractAsync = vi.fn();
 const mockWaitForReceipt = vi.fn();
+const mockGetCode = vi.fn();
+const mockConnect = vi.fn();
+const mockUseConnect = vi.fn();
 
 vi.mock('wagmi', async (importOriginal) => {
   const actual = await importOriginal<typeof import('wagmi')>();
   return {
     ...actual,
     useAccount: () => mockUseAccount(),
+    useConnect: () => mockUseConnect(),
     useDisconnect: () => ({ disconnect: vi.fn() }),
     useSwitchChain: () => ({
       switchChain: mockSwitchChain,
@@ -26,7 +35,10 @@ vi.mock('wagmi', async (importOriginal) => {
       isPending: false,
     }),
     useWriteContract: () => ({ writeContractAsync: mockWriteContractAsync }),
-    usePublicClient: () => ({ waitForTransactionReceipt: mockWaitForReceipt }),
+    usePublicClient: () => ({
+      waitForTransactionReceipt: mockWaitForReceipt,
+      getCode: mockGetCode,
+    }),
   };
 });
 
@@ -81,6 +93,21 @@ describe('Base Sepolia chain enforcement', () => {
     });
     mockWriteContractAsync.mockResolvedValue(`0x${'ab'.repeat(32)}`);
     mockWaitForReceipt.mockResolvedValue({ status: 'success', logs: [] });
+    mockGetCode.mockResolvedValue('0x');
+    mockUseConnect.mockReturnValue({
+      connectors: [
+        {
+          uid: 'rabby',
+          id: 'io.rabby',
+          name: 'Rabby Wallet',
+          icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+        },
+      ],
+      connect: mockConnect,
+      isPending: false,
+      error: null,
+      reset: vi.fn(),
+    });
   });
 
   it('configures wagmi with viem/chains baseSepolia and publicnode RPC', () => {
@@ -158,5 +185,89 @@ describe('Base Sepolia chain enforcement', () => {
     expect(buttons.length).toBeGreaterThanOrEqual(1);
     await userEvent.click(buttons[0]);
     expect(mockSwitchChain).toHaveBeenCalledWith({ chainId: baseSepolia.id });
+  });
+
+  it('ConnectWalletModal auto-closes when connected and hides already-connected raw error', () => {
+    mockUseAccount.mockReturnValue({
+      address: '0x1111111111111111111111111111111111111111',
+      isConnected: true,
+      chainId: baseSepolia.id,
+    });
+    mockUseConnect.mockReturnValue({
+      connectors: [{ uid: 'rabby', id: 'io.rabby', name: 'Rabby Wallet' }],
+      connect: mockConnect,
+      isPending: false,
+      error: new Error('Connector already connected. Version: @wagmi/core@2.22.1'),
+      reset: vi.fn(),
+    });
+
+    const onClose = vi.fn();
+    render(<ConnectWalletModal open onClose={onClose} />);
+    expect(onClose).toHaveBeenCalled();
+    expect(screen.queryByText(/Connector already connected/i)).not.toBeInTheDocument();
+  });
+
+  it('InvitePanel hides provider accept prompt after escrow is Accepted', () => {
+    render(
+      <InvitePanel
+        escrowId={1n}
+        totalFormatted="0.02"
+        symbol="ETH"
+        status={EscrowStatus.Accepted}
+      />,
+    );
+    expect(screen.queryByText(/Accept Escrow/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Copy Provider invite/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Copy escrow link/i })).toBeInTheDocument();
+  });
+
+  it('WithdrawDrawer rejects EOA addresses and keeps disabled zero-balance label as Withdraw', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const onAddCustomToken = vi.fn();
+    mockGetCode.mockResolvedValueOnce('0x');
+
+    render(
+      <QueryClientProvider client={qc}>
+        <ToastProvider>
+          <WithdrawDrawer
+            open
+            onClose={vi.fn()}
+            account="0x1111111111111111111111111111111111111111"
+            isWrongChain
+            onSwitchChain={vi.fn()}
+            onOpenConnect={vi.fn()}
+            items={[
+              {
+                token: {
+                  address: NATIVE_ETH_ADDRESS,
+                  symbol: 'ETH',
+                  name: 'Ether',
+                  decimals: 18,
+                  isNative: true,
+                },
+                amount: 0n,
+              },
+            ]}
+            isLoading={false}
+            customTokens={[]}
+            onAddCustomToken={onAddCustomToken}
+          />
+        </ToastProvider>
+      </QueryClientProvider>,
+    );
+
+    const withdrawBtn = screen.getByRole('button', { name: 'Withdraw' });
+    expect(withdrawBtn).toBeDisabled();
+
+    await userEvent.type(
+      screen.getByLabelText(/Check another ERC-20 token/i),
+      '0x1111111111111111111111111111111111111111',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Check' }));
+
+    expect(
+      await screen.findByText(/No smart contract found at this address on Base Sepolia/i),
+    ).toBeInTheDocument();
+    expect(onAddCustomToken).not.toHaveBeenCalled();
   });
 });

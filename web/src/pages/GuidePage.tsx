@@ -77,7 +77,7 @@ export function GuidePage() {
         >
           <svg
             viewBox="0 0 680 120"
-            className="h-auto w-full min-w-[540px]"
+            className="h-auto w-full"
             role="img"
             aria-label="Escrow lifecycle from Created to Accepted to Funded to Completed, with Cancelled branch before funding"
           >
@@ -126,7 +126,7 @@ export function GuidePage() {
         >
           <svg
             viewBox="0 0 680 155"
-            className="h-auto w-full min-w-[540px]"
+            className="h-auto w-full"
             role="img"
             aria-label="Milestone lifecycle: Pending leads to Submitted, Expired Refund, or Disputed; Submitted leads to Approved, Timed Out, or Disputed; Disputed leads to Resolved"
           >

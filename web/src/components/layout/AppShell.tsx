@@ -2,10 +2,12 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import type { Address } from 'viem';
 import { baseSepolia } from 'viem/chains';
 import { useAccount, useDisconnect, useSwitchChain } from 'wagmi';
+import { formatSwitchChainError } from '../../contracts/errors';
 import type { ClaimableTokenItem } from '../../contracts/types';
 import { useClaimableBalances } from '../../hooks/useClaimableBalances';
 import { useVaultOverview } from '../../hooks/useVaultOverview';
 import { useTheme } from '../../lib/theme';
+import { useToast } from '../shared/ToastProvider';
 import { ConnectWalletModal } from '../wallet/ConnectWalletModal';
 import { WithdrawDrawer } from '../wallet/WithdrawDrawer';
 import { Footer } from './Footer';
@@ -33,13 +35,21 @@ export function useAppShell(): AppShellContextValue {
 export function AppShell({ children }: { children: ReactNode }) {
   const { address, isConnected, chainId } = useAccount();
   const { disconnect } = useDisconnect();
-  const { switchChain, isPending: isSwitching } = useSwitchChain();
+  const { pushToast } = useToast();
+  const { switchChain, isPending: isSwitching } = useSwitchChain({
+    mutation: {
+      onError: (err) => pushToast(formatSwitchChainError(err)),
+    },
+  });
   const { theme, toggleTheme } = useTheme();
   const { data: overview } = useVaultOverview();
 
   const [connectOpen, setConnectOpen] = useState(false);
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [customTokens, setCustomTokens] = useState<Address[]>([]);
+
+  const closeConnect = useCallback(() => setConnectOpen(false), []);
+  const closeWithdraw = useCallback(() => setWithdrawOpen(false), []);
 
   const isWrongChain = isConnected && chainId !== baseSepolia.id;
 
@@ -97,10 +107,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main className="flex-1">{children}</main>
         <Footer />
 
-        <ConnectWalletModal open={connectOpen} onClose={() => setConnectOpen(false)} />
+        <ConnectWalletModal open={connectOpen} onClose={closeConnect} />
         <WithdrawDrawer
           open={withdrawOpen}
-          onClose={() => setWithdrawOpen(false)}
+          onClose={closeWithdraw}
           account={address}
           isWrongChain={isWrongChain}
           onSwitchChain={switchToBaseSepolia}

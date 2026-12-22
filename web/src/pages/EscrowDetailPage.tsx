@@ -493,10 +493,13 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
             {editingTitle ? (
               <form onSubmit={handleSaveEscrowTitle} className="mt-2.5 flex max-w-sm gap-2">
                 <input
+                  id="escrow-local-title"
+                  name="escrowLocalTitle"
                   type="text"
                   value={draftTitle}
                   onChange={(e) => setDraftTitle(e.target.value)}
                   placeholder="Device-only escrow title"
+                  aria-label="Device-only escrow title"
                   className="field-input h-8 text-xs"
                 />
                 <button type="submit" className="btn-primary h-8 rounded-md px-3 text-xs font-semibold">
@@ -573,13 +576,14 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
       {/* Lifecycle Stepper */}
       <LifecycleStepper status={escrow.status} nextStepSummary={nextStepSummary} />
 
-      {/* Share / Invite Panel while Created or Accepted */}
+      {/* Share / Invite Panel */}
       {escrow.status === EscrowStatus.Created || escrow.status === EscrowStatus.Accepted ? (
         <InvitePanel
           escrowId={escrow.id}
           totalFormatted={totalFormatted}
           symbol={tokenMeta.symbol}
           escrowTitle={currentTitle}
+          status={escrow.status}
         />
       ) : (
         <InvitePanel
@@ -587,6 +591,7 @@ function EscrowDetailWorkspace({ parsedId }: { parsedId: bigint }) {
           totalFormatted={totalFormatted}
           symbol={tokenMeta.symbol}
           escrowTitle={currentTitle}
+          status={escrow.status}
           compact
         />
       )}

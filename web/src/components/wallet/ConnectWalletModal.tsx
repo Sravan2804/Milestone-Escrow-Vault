@@ -1,6 +1,21 @@
 import { useEffect } from 'react';
-import { useConnect } from 'wagmi';
+import { useAccount, useConnect } from 'wagmi';
 import { ExternalLink, Wallet, X } from 'lucide-react';
+
+function isSafeIconUrl(icon?: string): icon is string {
+  if (!icon) return false;
+  return icon.startsWith('data:image/') || icon.startsWith('https://');
+}
+
+function formatConnectError(err: Error): string | null {
+  const msg = err.message;
+  const lower = msg.toLowerCase();
+  if (lower.includes('already connected')) return null;
+  if (lower.includes('rejected') || lower.includes('denied')) {
+    return 'Connection cancelled in wallet.';
+  }
+  return msg.replace(/\s*Version:\s*@wagmi\/core@[\d.]+/i, '').trim();
+}
 
 export function ConnectWalletModal({
   open,
@@ -9,17 +24,27 @@ export function ConnectWalletModal({
   open: boolean;
   onClose: () => void;
 }) {
+  const { isConnected } = useAccount();
   const { connectors, connect, isPending, error, reset } = useConnect();
 
   useEffect(() => {
+    if (open) reset();
+  }, [open, reset]);
+
+  useEffect(() => {
+    if (open && isConnected) {
+      onClose();
+    }
+  }, [open, isConnected, onClose]);
+
+  useEffect(() => {
     if (!open) return;
-    reset();
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose, reset]);
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -27,6 +52,7 @@ export function ConnectWalletModal({
     typeof window !== 'undefined' &&
     Boolean((window as unknown as { ethereum?: unknown }).ethereum);
   const hasAnyConnector = hasInjected || connectors.some((c) => c.id !== 'injected');
+  const errorText = error ? formatConnectError(error) : null;
 
   return (
     <div
@@ -76,34 +102,51 @@ export function ConnectWalletModal({
           {connectors.map((connector) => {
             const disabled = isPending || (!hasInjected && connector.id === 'injected');
             return (
-            <button
-              key={connector.uid}
-              type="button"
-              disabled={disabled}
-              onClick={() => {
-                connect(
-                  { connector },
-                  {
-                    onSuccess: () => onClose(),
-                  },
-                );
-              }}
-              className="flex w-full items-center justify-between rounded-lg border px-4 py-3 text-left text-sm font-medium transition-colors hover:bg-[var(--bg-subtle)] disabled:opacity-50"
-              style={{
-                borderColor: 'var(--border-default)',
-                color: 'var(--text-primary)',
-              }}
-            >
-              <span className="flex items-center gap-2.5">
-                <Wallet className="h-4 w-4" style={{ color: 'var(--accent)' }} />
-                {connector.name === 'Injected'
-                  ? 'Browser Wallet (MetaMask, Rabby, Coinbase)'
-                  : connector.name}
-              </span>
-              <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                {isPending ? 'Opening…' : 'Connect'}
-              </span>
-            </button>
+              <button
+                key={connector.uid}
+                type="button"
+                disabled={disabled}
+                onClick={() => {
+                  if (isConnected) {
+                    onClose();
+                    return;
+                  }
+                  connect(
+                    { connector },
+                    {
+                      onSuccess: () => onClose(),
+                      onError: (err) => {
+                        if (err.message.toLowerCase().includes('already connected')) {
+                          onClose();
+                        }
+                      },
+                    },
+                  );
+                }}
+                className="flex w-full items-center justify-between rounded-lg border px-4 py-3 text-left text-sm font-medium transition-colors hover:bg-[var(--bg-subtle)] disabled:opacity-50"
+                style={{
+                  borderColor: 'var(--border-default)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                <span className="flex items-center gap-2.5">
+                  {isSafeIconUrl(connector.icon) ? (
+                    <img
+                      src={connector.icon}
+                      alt=""
+                      className="h-4 w-4 rounded-sm object-contain"
+                    />
+                  ) : (
+                    <Wallet className="h-4 w-4" style={{ color: 'var(--accent)' }} />
+                  )}
+                  {connector.name === 'Injected'
+                    ? 'Browser Wallet (MetaMask, Rabby, Coinbase)'
+                    : connector.name}
+                </span>
+                <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                  {isPending ? 'Opening…' : 'Connect'}
+                </span>
+              </button>
             );
           })}
         </div>
@@ -141,7 +184,7 @@ export function ConnectWalletModal({
           </div>
         ) : null}
 
-        {error ? (
+        {errorText ? (
           <p
             className="mt-3 rounded-lg px-3 py-2 text-xs"
             style={{
@@ -149,9 +192,7 @@ export function ConnectWalletModal({
               color: 'var(--status-disputed-fg)',
             }}
           >
-            {error.message.toLowerCase().includes('rejected')
-              ? 'Connection cancelled in wallet.'
-              : error.message}
+            {errorText}
           </p>
         ) : null}
       </div>

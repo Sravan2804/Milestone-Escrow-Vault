@@ -311,18 +311,20 @@ export function Navbar({
                 {item.label}
               </NavLink>
             ))}
-            <button
-              type="button"
-              onClick={() => {
-                setMenuOpen(false);
-                onOpenWithdraw();
-              }}
-              className="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              <ArrowDownToLine className="h-4 w-4" />
-              Withdraw Balances
-            </button>
+            {address ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onOpenWithdraw();
+                }}
+                className="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                <ArrowDownToLine className="h-4 w-4" />
+                Withdraw Balances
+              </button>
+            ) : null}
           </div>
         </nav>
       ) : null}

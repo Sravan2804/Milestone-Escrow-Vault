@@ -5,7 +5,7 @@ import { baseSepolia } from 'viem/chains';
 import { useAccount, usePublicClient, useSwitchChain, useWriteContract } from 'wagmi';
 import { useToast } from '../components/shared/ToastProvider';
 import { VAULT_CONFIG } from '../contracts/config';
-import { decodeVaultError } from '../contracts/errors';
+import { decodeVaultError, formatSwitchChainError } from '../contracts/errors';
 
 export interface ExecuteWriteOptions {
   actionLabel: string;
@@ -44,14 +44,7 @@ export function useVaultWrite() {
         try {
           await switchChainAsync({ chainId: baseSepolia.id });
         } catch (switchErr) {
-          const decoded = decodeVaultError(switchErr);
-          pushToast({
-            tone: decoded.isUserRejected ? 'warning' : 'error',
-            title: decoded.isUserRejected ? 'Network switch cancelled' : 'Network switch failed',
-            message: decoded.isUserRejected
-              ? 'Please switch your wallet to Base Sepolia (chain ID 84532) to continue.'
-              : decoded.message,
-          });
+          pushToast(formatSwitchChainError(switchErr));
           setIsPending(false);
           return null;
         }

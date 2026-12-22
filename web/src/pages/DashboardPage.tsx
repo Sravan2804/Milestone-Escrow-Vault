@@ -114,10 +114,12 @@ export function DashboardPage() {
             <div className="flex items-center gap-1.5">
               <div className="relative">
                 <Search
-                  className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2"
+                  className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2"
                   style={{ color: 'var(--text-muted)' }}
                 />
                 <input
+                  id="dashboard-escrow-jump"
+                  name="escrowId"
                   type="text"
                   inputMode="numeric"
                   value={jumpInput}
@@ -127,7 +129,7 @@ export function DashboardPage() {
                   }}
                   placeholder="Escrow #ID"
                   aria-label="Jump to Escrow ID"
-                  className="field-input h-9 w-32 pl-8 font-mono text-xs"
+                  className="field-input h-9 w-36 pl-9 font-mono text-xs"
                 />
               </div>
               <button

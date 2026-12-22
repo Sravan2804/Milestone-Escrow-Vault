@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { isAddress, type Address } from 'viem';
 import { baseSepolia } from 'viem/chains';
+import { usePublicClient } from 'wagmi';
 import { ArrowDownToLine, Loader2, Search, Wallet, X } from 'lucide-react';
 import { NATIVE_ETH_ADDRESS, VAULT_CONFIG } from '../../contracts/config';
 import { milestoneEscrowVaultAbi } from '../../contracts/milestoneEscrowVaultAbi';
@@ -37,8 +38,10 @@ export function WithdrawDrawer({
   onWithdrawn,
 }: WithdrawDrawerProps) {
   const { executeWrite, isPending } = useVaultWrite();
+  const publicClient = usePublicClient({ chainId: VAULT_CONFIG.chainId });
   const [tokenInput, setTokenInput] = useState('');
   const [inputError, setInputError] = useState<string | null>(null);
+  const [checkingToken, setCheckingToken] = useState(false);
   const [withdrawingToken, setWithdrawingToken] = useState<string | null>(null);
 
   useEffect(() => {
@@ -97,12 +100,27 @@ export function WithdrawDrawer({
     }
   };
 
-  const handleCheckToken = (e: React.FormEvent) => {
+  const handleCheckToken = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = tokenInput.trim();
     if (!isAddress(trimmed, { strict: false })) {
       setInputError('Enter a valid 0x ERC-20 token address.');
       return;
+    }
+    if (publicClient) {
+      setCheckingToken(true);
+      try {
+        const code = await publicClient.getCode({ address: trimmed as Address });
+        if (!code || code === '0x') {
+          setInputError('No smart contract found at this address on Base Sepolia.');
+          return;
+        }
+      } catch {
+        setInputError('Could not verify contract code on Base Sepolia right now.');
+        return;
+      } finally {
+        setCheckingToken(false);
+      }
     }
     setInputError(null);
     onAddCustomToken(trimmed as Address);
@@ -235,7 +253,11 @@ export function WithdrawDrawer({
                           ) : (
                             <ArrowDownToLine className="h-3.5 w-3.5" />
                           )}
-                          {isWrongChain ? 'Switch Network' : busy ? 'Withdrawing…' : 'Withdraw'}
+                          {busy
+                            ? 'Withdrawing…'
+                            : item.amount > 0n && isWrongChain
+                              ? 'Switch & Withdraw'
+                              : 'Withdraw'}
                         </button>
                       </div>
                     );
@@ -250,7 +272,7 @@ export function WithdrawDrawer({
               ) : null}
 
               <form
-                onSubmit={handleCheckToken}
+                onSubmit={(e) => void handleCheckToken(e)}
                 className="border-t pt-5"
                 style={{ borderColor: 'var(--border-default)' }}
               >
@@ -267,6 +289,7 @@ export function WithdrawDrawer({
                 <div className="mt-2.5 flex gap-2">
                   <input
                     id="withdraw-custom-token"
+                    name="customToken"
                     type="text"
                     value={tokenInput}
                     onChange={(e) => {
@@ -278,10 +301,15 @@ export function WithdrawDrawer({
                   />
                   <button
                     type="submit"
+                    disabled={checkingToken}
                     className="btn-secondary inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium"
                   >
-                    <Search className="h-3.5 w-3.5" />
-                    Check
+                    {checkingToken ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Search className="h-3.5 w-3.5" />
+                    )}
+                    {checkingToken ? 'Checking…' : 'Check'}
                   </button>
                 </div>
                 {inputError ? (

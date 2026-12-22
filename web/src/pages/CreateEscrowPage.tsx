@@ -370,10 +370,12 @@ export function CreateEscrowPage() {
 
             <div className="mt-4 space-y-4">
               <div>
-                <label className="block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+                <label htmlFor="client-address" className="block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
                   Client (you — creates &amp; funds)
                 </label>
                 <input
+                  id="client-address"
+                  name="clientAddress"
                   type="text"
                   readOnly
                   disabled
@@ -796,7 +798,7 @@ export function CreateEscrowPage() {
                     amount={validation.totalAmount}
                     decimals={effectiveDecimals}
                     symbol={effectiveSymbol}
-                    maxFrac={6}
+                    maxFrac={effectiveDecimals}
                     className="text-base font-bold"
                   />
                 </dd>
@@ -843,7 +845,7 @@ export function CreateEscrowPage() {
               ) : !address ? (
                 'Connect Wallet to Create'
               ) : isWrongChain ? (
-                'Switch to Base Sepolia'
+                'Switch Network & Create Escrow'
               ) : (
                 'Create Escrow'
               )}
